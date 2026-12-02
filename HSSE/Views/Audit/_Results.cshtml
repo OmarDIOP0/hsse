@@ -1,0 +1,36 @@
+@using HSSE.Services.Reports
+@model AuditViewModel
+@if (Model.Items.Count == 0)
+{
+    <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("scroll-text", "Aucune entrée", "Aucune action ne correspond à ces filtres.", Compact: true)' /></div>
+}
+else
+{
+    <div class="table-wrap table-wrap--cards">
+        <table class="table table--cards">
+            <thead><tr><th scope="col">Date</th><th scope="col">Utilisateur</th><th scope="col">Action</th><th scope="col">Détail</th><th scope="col">Adresse IP</th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Items)
+                {
+                    <tr>
+                        <td data-label="" class="nowrap-cell">@DakarTime.DateTimeText(a.OccurredAt)</td>
+                        <td data-label="Utilisateur">@(a.UserName ?? "Système")</td>
+                        <td data-label="Action"><span class="badge badge--plain">@AuditLabels.Action(a.Action)</span></td>
+                        <td data-label="Détail">
+                            @if (a.EntityType == "Document" && a.EntityId is not null)
+                            {
+                                <a href="/documents/@a.EntityId?onglet=historique">@a.Summary</a>
+                            }
+                            else
+                            {
+                                @a.Summary
+                            }
+                        </td>
+                        <td data-label="Adresse IP" class="mono">@(a.IpAddress ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pager" model='new PagerModel(Model.Paging, p => Model.Url(p), "audit-results", "entrées")' />
+}

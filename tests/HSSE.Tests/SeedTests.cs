@@ -5,7 +5,9 @@ using HSSE.Services;
 using System.Security.Claims;
 using HSSE.BackgroundJobs;
 using HSSE.Services.Auth;
+using HSSE.Services.Evidences;
 using HSSE.Services.Reading;
+using HSSE.Services.Reports;
 using HSSE.Services.Workflow;
 using HSSE.Services.Documents;
 using HSSE.Services.Files;
@@ -59,6 +61,9 @@ public sealed class SeedTests : IAsyncLifetime
         services.AddScoped<ReadingService>();
         services.AddSingleton<ISignatureSealer, DataProtectionSignatureSealer>();
         services.AddScoped<ReadingReminders>();
+        services.AddScoped<EvidenceService>();
+        services.AddScoped<DashboardService>();
+        services.AddScoped<ReportsService>();
         _services = services.BuildServiceProvider();
 
         using var scope = _services.CreateScope();
@@ -448,6 +453,177 @@ public sealed class SeedTests : IAsyncLifetime
         // Une semaine plus tard, un nouveau rappel hebdomadaire part pour les retardataires.
         var nextWeek = await reminders.RunAsync(DateTime.UtcNow.AddDays(8));
         Assert.True(nextWeek > 0);
+    }
+
+    // ------------------------------------------------------------------ Évidences
+
+    private static IFormFile FormFileOf(byte[] data, string name) =>
+        new FormFile(new MemoryStream(data), 0, data.Length, "File", name) { Headers = new HeaderDictionary(), ContentType = "application/octet-stream" };
+
+    private static readonly byte[] TinyPng =
+        Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+    private async Task<(IServiceScope Scope, AppDbContext Db, EvidenceService Evidence)> EvidenceAsAsync(string number)
+    {
+        var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        _http.HttpContext = new DefaultHttpContext { User = await PrincipalAsync(db, number) };
+        return (scope, db, scope.ServiceProvider.GetRequiredService<EvidenceService>());
+    }
+
+    [Fact]
+    public async Task Evidence_upload_is_idempotent_and_geolocated()
+    {
+        await SeedAsync();
+        var (scope, db, evidence) = await EvidenceAsAsync("DKR0031"); // Abdoulaye, arrimeur
+        using var _ = scope;
+        var documentId = await DocIdAsync(db, "Procédure d'arrimage des conteneurs");
+        var clientId = Guid.NewGuid();
+        EvidenceUpload Upload() => new()
+        {
+            ClientId = clientId, Type = EvidenceType.Photo, Title = "Twistlock fissuré — baie 12", DocumentId = documentId,
+            Latitude = 14.6891, Longitude = -17.4281, Accuracy = 9, CapturedAt = DateTime.UtcNow.AddHours(-3),
+            File = FormFileOf(TinyPng, "photo.jpg"),
+        };
+
+        var first = await evidence.CreateAsync(Upload());
+        Assert.True(first.Ok, first.Error);
+        Assert.False(first.Value!.Duplicate);
+
+        // La file hors ligne rejoue le même envoi : aucun doublon.
+        var replay = await evidence.CreateAsync(Upload());
+        Assert.True(replay.Ok);
+        Assert.True(replay.Value!.Duplicate);
+        Assert.Equal(first.Value.Id, replay.Value.Id);
+        Assert.Equal(1, await db.Evidences.CountAsync(e => e.ClientId == clientId));
+
+        var saved = await db.Evidences.Include(e => e.File).FirstAsync(e => e.Id == first.Value.Id);
+        Assert.Equal(14.6891, saved.Latitude);
+        Assert.Equal("image/png", saved.File!.ContentType); // type réel, pas l'extension
+        Assert.True(saved.CapturedAt < DateTime.UtcNow.AddHours(-2)); // heure de prise de vue conservée
+        Assert.True(await db.AuditLogs.AnyAsync(a => a.Action == AuditActions.EvidenceAdded && a.UserId == saved.AuthorId));
+    }
+
+    [Fact]
+    public async Task Evidence_files_are_checked_and_visibility_follows_the_document()
+    {
+        await SeedAsync();
+        {
+            var (scope, _, evidence) = await EvidenceAsAsync("DKR0031");
+            using var __ = scope;
+            var exe = await evidence.CreateAsync(new EvidenceUpload
+            {
+                Type = EvidenceType.SupportingDocument, Title = "Pièce jointe", File = FormFileOf([0x4D, 0x5A, 0x90, 0x00], "rapport.pdf"),
+            });
+            Assert.False(exe.Ok);
+
+            var pdfAsPhoto = await evidence.CreateAsync(new EvidenceUpload
+            {
+                Type = EvidenceType.Photo, Title = "Photo", File = FormFileOf("%PDF-1.4 test"u8.ToArray(), "photo.jpg"),
+            });
+            Assert.False(pdfAsPhoto.Ok);
+        }
+        int confidentialEvidence;
+        {
+            var (scope, db, evidence) = await EvidenceAsAsync("DKR0014"); // Assane, propriétaire du document confidentiel
+            using var __ = scope;
+            var documentId = await DocIdAsync(db, "Contrôle d'accès des visiteurs et prestataires");
+            var created = await evidence.CreateAsync(new EvidenceUpload
+            {
+                Type = EvidenceType.Photo, Title = "Portique d'accès principal", DocumentId = documentId, File = FormFileOf(TinyPng, "porte.png"),
+            });
+            Assert.True(created.Ok, created.Error);
+            confidentialEvidence = created.Value!.Id;
+        }
+        {
+            var (scope, _, evidence) = await EvidenceAsAsync("DKR0006"); // Aminata : pas d'accès au document confidentiel
+            using var __ = scope;
+            Assert.Null(await evidence.GetAsync(confidentialEvidence));
+            var (items, _, _) = await evidence.SearchAsync(new EvidenceFilter());
+            Assert.DoesNotContain(items, i => i.Id == confidentialEvidence);
+            Assert.Contains(items, i => i.DocumentId == null); // évidences non rattachées : visibles par tous
+        }
+    }
+
+    // ------------------------------------------------------------------ Pilotage, rapports, exports
+
+    [Fact]
+    public async Task Dashboard_shows_live_indicators()
+    {
+        await SeedAsync();
+        using var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        _http.HttpContext = new DefaultHttpContext { User = await PrincipalAsync(db, "DKR0002") };
+        var data = await scope.ServiceProvider.GetRequiredService<DashboardService>().BuildAsync(null);
+
+        Assert.Equal(5, data.Kpis.Count);
+        Assert.True(data.Kpis.Single(k => k.Key == "late").Danger);
+        Assert.True(data.Overdue.Count >= 3);
+        Assert.Equal(12, data.PublicationsByMonth.Count);
+        Assert.True(data.PublicationsByMonth.Sum(p => p.Value) > 0);
+        Assert.NotEmpty(data.SignatureRateByDepartment);
+        Assert.All(data.SignatureRateByDepartment, p => Assert.InRange(p.Value, 0, 100));
+        Assert.Equal(3, data.StageDelays.Count);
+    }
+
+    [Fact]
+    public async Task Reports_respect_rights_and_export_to_excel_and_pdf()
+    {
+        await SeedAsync();
+        using var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        _http.HttpContext = new DefaultHttpContext { User = await PrincipalAsync(db, "DKR0004") }; // Fatou : valideuse, pas auditrice
+        var reports = scope.ServiceProvider.GetRequiredService<ReportsService>();
+        var pdf = new QuestPdfExportService();
+
+        foreach (var type in new[] { "registre", "signatures", "retards", "a-reviser" })
+        {
+            var table = await reports.BuildAsync(new ReportFilter { Type = type });
+            Assert.NotNull(table);
+            Assert.All(table.Rows, r => Assert.Equal(table.Columns.Count, r.Length));
+            var xlsx = ExcelExporter.Export(table);
+            Assert.Equal((byte)'P', xlsx[0]); // archive OOXML (PK)
+            Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(pdf.Report(table), 0, 4));
+        }
+
+        var register = await reports.BuildAsync(new ReportFilter { Type = "registre", Statut = "tous" });
+        Assert.DoesNotContain(register!.Rows, r => r[1] == "Contrôle d'accès des visiteurs et prestataires"); // confidentiel, non visible
+        var delays = await reports.BuildAsync(new ReportFilter { Type = "retards" });
+        Assert.Equal(2, delays!.Rows.Count); // le retard IMDG porte sur un document Restreint HSSE, invisible pour elle
+        Assert.Null(await reports.BuildAsync(new ReportFilter { Type = "audit" })); // réservé à l'audit
+        var byDepartment = await reports.BuildAsync(new ReportFilter { Type = "signatures", Par = "departement" });
+        Assert.NotEmpty(byDepartment!.Rows);
+
+        _http.HttpContext = new DefaultHttpContext { User = await PrincipalAsync(db, "DKR0007") }; // Cheikh : auditeur
+        using var auditorScope = _services.CreateScope();
+        var auditorReports = auditorScope.ServiceProvider.GetRequiredService<ReportsService>();
+        var audit = await auditorReports.BuildAsync(new ReportFilter { Type = "audit", Action = AuditActions.Signed });
+        Assert.NotNull(audit);
+        Assert.NotEmpty(audit.Rows);
+        Assert.All(audit.Rows, r => Assert.Equal("Signature de lecture", r[2]));
+    }
+
+    [Fact]
+    public void Document_pdf_renders_rich_content_with_watermark()
+    {
+        var pdf = new QuestPdfExportService();
+        var bytes = pdf.Document(new DocumentPdfModel
+        {
+            Organization = "DP World Dakar", Code = "DPW-DKR-HSSE-PRO-099", Title = "Test", Type = "Procédure", Department = "HSSE",
+            Version = 2, Status = "Publié", Classification = "Confidentiel", Author = "Awa Ndiaye", GeneratedFor = "Test",
+            Watermark = "Awa Ndiaye · 02/12/2026 · Confidentiel",
+            Sections =
+            [
+                ("Objet", "<p>Texte <strong>gras</strong>, <em>italique</em> et <a href=\"https://iso.org\">lien</a>.</p>"),
+                ("Déroulement", "<ol><li><p>Étape un</p></li><li>Étape deux<ul><li>sous-point</li></ul></li></ol>"),
+                ("Risques", "<div class=\"doc-callout doc-callout--danger\"><p><strong>Danger</strong> — charge suspendue</p></div>"
+                    + "<table><tbody><tr><th>EPI</th><th>Zone</th></tr><tr><td colspan=\"2\">Casque partout</td></tr></tbody></table><hr><h3>Titre</h3>"),
+            ],
+            History = [(2, "1 décembre 2026", "Révision", "Awa Ndiaye"), (1, "1 janvier 2025", "Création", "Awa Ndiaye")],
+            Hash = new string('a', 64),
+        });
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
+        Assert.True(bytes.Length > 2000);
     }
 }
 

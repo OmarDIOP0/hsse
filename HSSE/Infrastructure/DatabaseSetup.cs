@@ -84,7 +84,9 @@ public static class DatabaseSetup
             Username = Uri.UnescapeDataString(userInfo[0]),
             Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null,
             Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
-            SslMode = SslMode.Require,
+            // Prefer : TLS dès que le serveur le propose (connexions externes Render), sans échouer sur un réseau
+            // interne ou une base locale qui ne le propose pas.
+            SslMode = SslMode.Prefer,
         };
         return builder.ConnectionString;
     }

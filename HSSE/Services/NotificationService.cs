@@ -65,7 +65,8 @@ public sealed class NotificationService(AppDbContext db, CurrentUser user, IHttp
     private string AbsoluteUrl(string? url)
     {
         if (url is null) return string.Empty;
-        var configured = configuration["App:BaseUrl"];
+        // App:BaseUrl, sinon l'adresse publique fournie par Render (RENDER_EXTERNAL_URL).
+        var configured = configuration["App:BaseUrl"] is { Length: > 0 } baseUrl ? baseUrl : configuration["RENDER_EXTERNAL_URL"];
         if (!string.IsNullOrWhiteSpace(configured)) return configured.TrimEnd('/') + url;
         var request = http.HttpContext?.Request;
         return request is null ? url : $"{request.Scheme}://{request.Host}{request.PathBase}{url}";

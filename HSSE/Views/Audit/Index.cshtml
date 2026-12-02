@@ -1,0 +1,39 @@
+@using HSSE.Services.Reports
+@model AuditViewModel
+@{
+    ViewData["Title"] = "Journal d'audit";
+    var f = Model.Filter;
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Journal d'audit</h1>
+        <p class="page-subtitle">Immuable : aucune entrée ne peut être modifiée ni supprimée. Connexions, consultations, validations, signatures, téléchargements, exports et changements de droits.</p>
+    </div>
+    <a class="btn btn--secondary" href="/rapports?type=audit&@Model.ExportQuery"><icon name="file-down" /> Exporter</a>
+</header>
+
+<form class="library-toolbar" method="get" action="/audit" hx-get="/audit" hx-target="#audit-results" hx-push-url="true"
+      hx-trigger="change, submit, input changed delay:400ms from:#audit-q" hx-indicator="#audit-results">
+    <div class="library-toolbar__row">
+        <div class="input-group library-search">
+            <span class="input-group__icon"><icon name="search" /></span>
+            <input class="input" id="audit-q" type="search" name="q" value="@f.Q" placeholder="Texte, document, adresse IP…" aria-label="Rechercher dans le journal" />
+        </div>
+        <input class="input select--pill" name="utilisateur" value="@f.Utilisateur" placeholder="Utilisateur" aria-label="Utilisateur" />
+        <label class="visually-hidden" for="audit-action">Action</label>
+        <select class="select select--pill" id="audit-action" name="action">
+            <option value="">Toutes les actions</option>
+            @foreach (var (code, label) in AuditLabels.All) { <option value="@code" selected="@(f.Action == code)">@label</option> }
+        </select>
+        <label class="field__label" for="audit-du">Du</label>
+        <input class="input select--pill" type="date" id="audit-du" name="du" value="@f.Du" />
+        <label class="field__label" for="audit-au">au</label>
+        <input class="input select--pill" type="date" id="audit-au" name="au" value="@f.Au" />
+    </div>
+</form>
+
+<div id="results" class="audit-wrap">
+    <div id="audit-results">
+        <partial name="_Results" model="Model" />
+    </div>
+</div>

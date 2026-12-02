@@ -1,0 +1,27 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Rapports";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Rapports</h1>
+        <p class="page-subtitle">Pour les audits et les revues de direction : aperçu à l'écran, export PDF ou Excel.</p>
+    </div>
+</header>
+
+<nav class="report-picker mb-4" aria-label="Choix du rapport">
+    @foreach (var d in Model.Definitions)
+    {
+        <a class="card card--interactive report-option" href="/rapports?type=@d.Key" aria-current="@(Model.Filter.Type == d.Key ? "page" : null)">
+            <span class="tile-icon"><icon name="@d.Icon" /></span>
+            <span>
+                <span class="text-strong" style="display:block">@d.Title</span>
+                <span class="text-xs text-muted">@d.Description</span>
+            </span>
+        </a>
+    }
+</nav>
+
+<div id="report">
+    <partial name="_Report" model="Model" />
+</div>

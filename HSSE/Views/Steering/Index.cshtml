@@ -1,0 +1,32 @@
+@model SteeringViewModel
+@{
+    ViewData["Title"] = "Pilotage";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Tableau de bord</h1>
+        <p class="page-subtitle">Validations, signatures et échéances du fonds documentaire, mis à jour toutes les minutes.</p>
+    </div>
+    <div class="cluster cluster-sm">
+        <form method="get" action="/pilotage" hx-get="/pilotage" hx-target="#dashboard" hx-push-url="true" hx-trigger="change">
+            <label class="visually-hidden" for="dash-dept">Département</label>
+            <select class="select select--pill" id="dash-dept" name="dept">
+                <option value="">Tous les départements</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Value" selected="@(Model.Department == d.Value)">@d.Label</option>
+                }
+            </select>
+        </form>
+        <a class="btn btn--secondary btn--sm" href="/rapports"><icon name="file-down" size="sm" /> Rapports</a>
+    </div>
+</header>
+
+<div id="dashboard" hx-get="/pilotage@(Model.Department is null ? "" : $"?dept={Model.Department}")" hx-trigger="every 60s" hx-swap="innerHTML">
+    <partial name="_Dashboard" model="Model" />
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

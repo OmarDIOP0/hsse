@@ -74,6 +74,12 @@
         {
             <a class="btn btn--secondary" href="/documents/@d.Id/comparer"><icon name="git-compare" /> Comparer</a>
         }
+        @if (Model.Shown is not null)
+        {
+            <a class="btn btn--secondary" href="/documents/@d.Id/pdf@(Model.Shown.Id != Model.Current?.Id ? $"?version={Model.Shown.Number}" : "")">
+                <icon name="printer" /> PDF
+            </a>
+        }
         @if (Model.CanArchive)
         {
             <button type="button" class="btn btn--danger-soft" data-open-dialog="archive-dialog"><icon name="archive" /> Archiver</button>

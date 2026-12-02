@@ -1,5 +1,9 @@
 @using System.Globalization
 @model DocumentDetailViewModel
+<div class="cluster between mb-4">
+    <a class="btn btn--ghost btn--sm" href="/evidences?document=@Model.Document.Id"><icon name="layout-grid" size="sm" /> Ouvrir dans la galerie</a>
+    <a class="btn btn--primary btn--sm" href="/evidences/nouvelle?document=@Model.Document.Id"><icon name="camera" size="sm" /> Ajouter une évidence</a>
+</div>
 @if (Model.Evidence.Count == 0)
 {
     <div class="card">

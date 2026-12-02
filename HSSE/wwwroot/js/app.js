@@ -162,6 +162,14 @@
 
   // Échap sur un sheet : laisser l'animation native ; rien d'autre à faire.
 
+  // Confirmation simple avant une action irréversible (formulaire marqué data-confirm).
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (form instanceof HTMLFormElement && form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+      event.preventDefault();
+    }
+  }, true);
+
   // « Page précédente » sans URL javascript: (interdite par la CSP).
   document.addEventListener("click", (event) => {
     const back = event.target.closest("[data-history-back]");

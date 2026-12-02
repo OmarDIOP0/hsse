@@ -1,0 +1,133 @@
+@using System.Text.Json
+@model SteeringViewModel
+@{
+    var data = Model.Data;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var maxStatus = data.StatusBreakdown.Select(s => s.Value).DefaultIfEmpty(1).Max();
+    var delays = data.StageDelays.Select(d => new { label = Labels.Stage(d.Stage), value = d.AverageDays, sla = d.SlaDays, count = d.Count });
+}
+<div class="stack stack-lg">
+    <section class="grid-5" aria-label="Indicateurs clés">
+        @foreach (var kpi in data.Kpis)
+        {
+            <a class="card kpi @(kpi.Danger ? "kpi--danger" : "") @(kpi.Url is null ? "" : "card--interactive")" href="@kpi.Url" role="@(kpi.Url is null ? "group" : null)">
+                <span class="kpi__label"><span class="kpi__icon"><icon name="@kpi.Icon" size="sm" /></span>@kpi.Label</span>
+                <span class="kpi__value">@kpi.Value</span>
+                @if (kpi.Hint is not null)
+                {
+                    <span class="text-sm @(kpi.Danger ? "text-danger" : "text-muted")">@kpi.Hint</span>
+                }
+            </a>
+        }
+    </section>
+
+    <div class="grid-2 dash-grid">
+        <section class="card stack" aria-labelledby="chart-pub-title">
+            <div>
+                <h2 id="chart-pub-title" class="card__title">Publications par mois</h2>
+                <p class="text-sm text-muted">Versions publiées sur les 12 derniers mois.</p>
+            </div>
+            <div class="chart-box"><canvas id="chart-publications" role="img" aria-label="Histogramme des publications par mois"></canvas></div>
+            <script type="application/json" id="data-publications">@Html.Raw(JsonSerializer.Serialize(data.PublicationsByMonth, json))</script>
+            <details class="chart-table">
+                <summary>Voir les données</summary>
+                <table class="table"><thead><tr><th scope="col">Mois</th><th scope="col" class="num">Publications</th></tr></thead>
+                    <tbody>@foreach (var p in data.PublicationsByMonth) { <tr><td>@p.Detail</td><td class="num">@p.Value</td></tr> }</tbody></table>
+            </details>
+        </section>
+
+        <section class="card stack" aria-labelledby="chart-sign-title">
+            <div>
+                <h2 id="chart-sign-title" class="card__title">Taux de signature par département</h2>
+                <p class="text-sm text-muted">Lectures signées sur les versions en vigueur, du meilleur au plus faible.</p>
+            </div>
+            @if (data.SignatureRateByDepartment.Count == 0)
+            {
+                <partial name="_EmptyState" model='new EmptyStateModel("signature", "Aucune campagne de lecture", "Les taux apparaîtront après les premières publications.", Compact: true)' />
+            }
+            else
+            {
+                <div class="chart-box" style="height:@(Math.Max(180, data.SignatureRateByDepartment.Count * 36 + 40))px"><canvas id="chart-signatures" role="img" aria-label="Barres du taux de signature par département"></canvas></div>
+                <script type="application/json" id="data-signatures">@Html.Raw(JsonSerializer.Serialize(data.SignatureRateByDepartment, json))</script>
+                <details class="chart-table">
+                    <summary>Voir les données</summary>
+                    <table class="table"><thead><tr><th scope="col">Département</th><th scope="col" class="num">Taux</th><th scope="col" class="num">Lectures</th></tr></thead>
+                        <tbody>@foreach (var p in data.SignatureRateByDepartment) { <tr><td>@p.Label</td><td class="num">@p.Value %</td><td class="num">@p.Detail</td></tr> }</tbody></table>
+                </details>
+            }
+        </section>
+
+        <section class="card stack" aria-labelledby="status-title">
+            <div>
+                <h2 id="status-title" class="card__title">Répartition par statut</h2>
+                <p class="text-sm text-muted">Nombre de documents par état de leur version de travail.</p>
+            </div>
+            <ul class="rank-list">
+                @foreach (var s in data.StatusBreakdown)
+                {
+                    var status = Enum.Parse<DocumentStatus>(s.Detail!);
+                    <li class="rank-list__row">
+                        <span class="badge @Labels.StatusBadge(status)">@s.Label</span>
+                        <span class="rank-list__track" aria-hidden="true"><span class="rank-list__bar" style="width:@Math.Round(100 * s.Value / maxStatus)%"></span></span>
+                        <strong class="num">@s.Value</strong>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="card stack" aria-labelledby="chart-delay-title">
+            <div>
+                <h2 id="chart-delay-title" class="card__title">Délai moyen de validation par étape</h2>
+                <p class="text-sm text-muted">En jours, étapes terminées sur 12 mois. Rouge : au-delà du délai prévu (SLA).</p>
+            </div>
+            <div class="chart-box chart-box--short"><canvas id="chart-delays" role="img" aria-label="Barres du délai moyen par étape de validation"></canvas></div>
+            <script type="application/json" id="data-delays">@Html.Raw(JsonSerializer.Serialize(delays, json))</script>
+            <details class="chart-table" open>
+                <summary>Voir les données</summary>
+                <table class="table"><thead><tr><th scope="col">Étape</th><th scope="col" class="num">Moyenne</th><th scope="col" class="num">SLA</th><th scope="col" class="num">Étapes</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in data.StageDelays)
+                        {
+                            <tr>
+                                <td>@Labels.Stage(d.Stage)</td>
+                                <td class="num @(d.AverageDays > d.SlaDays ? "text-danger" : "")">@d.AverageDays.ToString("0.0") j@(d.AverageDays > d.SlaDays ? " · au-delà" : "")</td>
+                                <td class="num">@d.SlaDays j</td>
+                                <td class="num">@d.Count</td>
+                            </tr>
+                        }
+                    </tbody></table>
+            </details>
+        </section>
+    </div>
+
+    <section class="stack" aria-labelledby="late-title">
+        <div class="cluster between">
+            <h2 id="late-title" class="section-title">Validations en retard</h2>
+            <span class="text-sm text-muted">Mis à jour @DakarTime.DateTimeText(data.GeneratedAt)</span>
+        </div>
+        @if (data.Overdue.Count == 0)
+        {
+            <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("check-check", "Aucun retard", "Toutes les étapes de validation sont dans les délais.", "success", true)' /></div>
+        }
+        else
+        {
+            <div class="table-wrap table-wrap--cards">
+                <table class="table table--cards">
+                    <thead><tr><th scope="col">Document</th><th scope="col">Étape</th><th scope="col">Attendu</th><th scope="col">Échéance</th><th scope="col" class="num">Retard</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in data.Overdue)
+                        {
+                            <tr>
+                                <td data-label=""><a href="/documents/@r.DocumentId?onglet=workflow">@r.Title</a><br /><span class="mono text-muted">@r.Code · @r.Department</span></td>
+                                <td data-label="Étape">@Labels.Stage(r.Stage)</td>
+                                <td data-label="Attendu">@(r.Assignee ?? "Porteur du rôle")</td>
+                                <td data-label="Échéance">@DakarTime.ShortDay(r.DueAt)</td>
+                                <td data-label="Retard" class="num"><span class="badge badge--danger">@r.DaysLate.ToString("0.#") j</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

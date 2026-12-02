@@ -212,6 +212,60 @@ public sealed class DocumentsController(
         return result.Forbidden ? RedirectToAction(nameof(Show), new { id }) : RedirectToAction(nameof(Edit), new { id });
     }
 
+    // ------------------------------------------------------------------ Export PDF
+
+    /// <summary>PDF de la version affichée ; filigrane nominatif pour Restreint / Confidentiel, mention « obsolète » sinon.</summary>
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> Pdf(int id, [FromQuery(Name = "version")] int? version,
+        [FromServices] HSSE.Services.Reports.IPdfExportService pdf, [FromServices] HSSE.Services.Files.IFileStorage storage,
+        [FromServices] HSSE.Data.AppDbContext db, [FromServices] ISettingsService settings, CancellationToken ct)
+    {
+        var model = await queries.DetailAsync(id, "contenu", version, ct);
+        if (model?.Shown is null) return NotFound();
+        var d = model.Document;
+        var v = model.Shown;
+        var row = model.Versions.First(x => x.Id == v.Id);
+
+        // Images insérées dans le contenu (/fichiers/{id}).
+        var imageIds = model.Sections
+            .SelectMany(s => System.Text.RegularExpressions.Regex.Matches(s.Html, "/fichiers/([0-9a-fA-F-]{36})").Select(m => Guid.Parse(m.Groups[1].Value)))
+            .Distinct().ToList();
+        var images = new Dictionary<Guid, byte[]>();
+        foreach (var file in await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                     db.StoredFiles.Where(f => imageIds.Contains(f.Id) && f.ContentType.StartsWith("image/")), ct))
+        {
+            if (await storage.ReadAsync(file, ct) is { } bytes) images[file.Id] = bytes;
+        }
+
+        var bytesPdf = pdf.Document(new HSSE.Services.Reports.DocumentPdfModel
+        {
+            Organization = await settings.GetStringAsync(SettingKeys.OrganizationName, "DP World Dakar — Terminal à conteneurs", ct),
+            Code = d.Code,
+            Title = d.Title,
+            Type = d.DocumentType!.Name,
+            Department = d.Department!.Name,
+            Version = v.Number,
+            Status = Labels.Status(v.Status),
+            Classification = Labels.Classification(d.Classification),
+            EffectiveDate = v.EffectiveDate is { } e ? DakarTime.LongDate(e) : null,
+            Author = row.AuthorName,
+            Verifier = row.VerifiedBy,
+            Approver = row.ApprovedBy ?? model.ApproverName,
+            Hash = v.ContentHash,
+            Sections = model.Sections.Select(s => (s.Title, s.Html)).ToList(),
+            History = model.Versions.Where(x => x.PublishedAt is not null).OrderByDescending(x => x.Number)
+                .Select(x => (x.Number, DakarTime.LongDate(x.PublishedAt!.Value), x.ChangeSummary, x.AuthorName)).ToList(),
+            Watermark = model.Watermark,
+            Obsolete = v.Status == DocumentStatus.Obsolete,
+            Images = images,
+            GeneratedFor = $"{user.Name} le {DakarTime.DateTimeText(DateTime.UtcNow)}",
+        });
+
+        await audit.LogAsync(AuditActions.FileDownloaded, $"Export PDF de « {d.Title} » v{v.Number}", nameof(Document), d.Id,
+            new { version = v.Number, watermark = model.Watermark is not null }, ct);
+        return File(bytesPdf, "application/pdf", $"{d.Code}-v{v.Number}.pdf");
+    }
+
     // ------------------------------------------------------------------ Validation
 
     [HttpGet("{id:int}/validation")]

@@ -8,6 +8,7 @@
         .Concat(Me.CanAuthor
             ? new[] { new PaletteEntry("Nouveau document", "Actions", "file-plus", "/documents/nouveau", "créer rédiger modèle") }
             : Array.Empty<PaletteEntry>())
+        .Append(new PaletteEntry("Ajouter une évidence", "Actions", "camera", "/evidences/nouvelle", "photo terrain preuve rapport"))
         .Concat([
             new PaletteEntry("Thème clair", "Préférences", "sun", null, "apparence lumineux", "theme", "light"),
             new PaletteEntry("Thème sombre", "Préférences", "moon", null, "apparence nuit", "theme", "dark"),

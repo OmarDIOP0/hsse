@@ -344,3 +344,59 @@ public sealed class EvidenceFormViewModel
     public required IReadOnlyList<FilterOption> Documents { get; init; }
     public int? DocumentId { get; init; }
 }
+
+// ------------------------------------------------------------------ Pilotage
+
+public sealed class SteeringViewModel
+{
+    public string? Department { get; init; }
+    public required IReadOnlyList<FilterOption> Departments { get; init; }
+    public required HSSE.Services.Reports.DashboardData Data { get; init; }
+}
+
+// ------------------------------------------------------------------ Rapports et audit
+
+public sealed class ReportsViewModel
+{
+    public required HSSE.Services.Reports.ReportFilter Filter { get; init; }
+    public required HSSE.Services.Reports.ReportTable Report { get; init; }
+    public required int Total { get; init; }
+    public required int PreviewRows { get; init; }
+    public required IReadOnlyList<HSSE.Services.Reports.ReportDefinition> Definitions { get; init; }
+    public required IReadOnlyList<FilterOption> Departments { get; init; }
+    public required IReadOnlyList<FilterOption> Types { get; init; }
+
+    /// <summary>Paramètres de la requête courante, réutilisés pour les liens d'export.</summary>
+    public string Query(string? type = null)
+    {
+        var f = Filter;
+        var values = new Dictionary<string, string?>
+        {
+            ["type"] = type ?? f.Type, ["dept"] = f.Dept, ["doctype"] = f.DocType, ["statut"] = f.Statut, ["par"] = f.Par,
+            ["horizon"] = (type ?? f.Type) == "a-reviser" ? f.Horizon.ToString() : null,
+            ["du"] = f.Du, ["au"] = f.Au, ["action"] = f.Action, ["utilisateur"] = f.Utilisateur, ["q"] = f.Q,
+        };
+        return string.Join("&", values.Where(v => !string.IsNullOrEmpty(v.Value)).Select(v => $"{v.Key}={Uri.EscapeDataString(v.Value!)}"));
+    }
+}
+
+public sealed class AuditViewModel
+{
+    public required HSSE.Services.Reports.ReportFilter Filter { get; init; }
+    public required IReadOnlyList<AuditLog> Items { get; init; }
+    public required PageInfo Paging { get; init; }
+
+    public string Url(int page)
+    {
+        var f = Filter;
+        var values = new Dictionary<string, string?>
+        {
+            ["du"] = f.Du, ["au"] = f.Au, ["action"] = f.Action, ["utilisateur"] = f.Utilisateur, ["q"] = f.Q,
+            ["page"] = page == 1 ? null : page.ToString(),
+        };
+        var query = string.Join("&", values.Where(v => !string.IsNullOrEmpty(v.Value)).Select(v => $"{v.Key}={Uri.EscapeDataString(v.Value!)}"));
+        return "/audit" + (query.Length > 0 ? "?" + query : "");
+    }
+
+    public string ExportQuery => Url(1).Replace("/audit", "").TrimStart('?');
+}

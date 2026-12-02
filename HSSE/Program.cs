@@ -86,6 +86,13 @@ builder.Services.AddScoped<AudienceResolver>();
 builder.Services.AddScoped<HSSE.Services.Workflow.DelegationService>();
 builder.Services.AddScoped<HSSE.Services.Reading.ReadingService>();
 builder.Services.AddScoped<HSSE.Services.Evidences.EvidenceService>();
+builder.Services.AddScoped<HSSE.Services.Reports.DashboardService>();
+builder.Services.AddScoped<HSSE.Services.Reports.ReportsService>();
+builder.Services.AddSingleton<HSSE.Services.Reports.IPdfExportService, HSSE.Services.Reports.QuestPdfExportService>();
+
+// QuestPDF : licence Community (gratuite pour les petites structures, suffisante pour la démonstration).
+// En production DP World : licence commerciale, ou autre implémentation d'IPdfExportService.
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 builder.Services.AddSingleton<HSSE.Services.Reading.ISignatureSealer, HSSE.Services.Reading.DataProtectionSignatureSealer>();
 builder.Services.AddScoped<HSSE.BackgroundJobs.ReadingReminders>();
 builder.Services.AddScoped<HSSE.BackgroundJobs.WorkflowAlerts>();

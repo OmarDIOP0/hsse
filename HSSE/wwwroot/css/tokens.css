@@ -87,6 +87,12 @@
   --topbar-height: 72px;
   --bottom-nav-height: 68px;
   --page-max: 1280px;
+
+  /* Graphiques (série unique : indigo ; statut « au-delà du SLA » : rouge, toujours accompagné d'un libellé) */
+  --chart-1: #5652c4;   /* indigo DP World éclairci d'un pas : couleurs de graphiques validées (lisibilité, daltonisme, contraste) */
+  --chart-grid: #ebebef;
+  --chart-text: #6e6e72;
+  --chart-critical: #c00000;
 }
 
 [data-theme="dark"] {
@@ -117,4 +123,8 @@
   --warning-50: #d9770626;
   --info-700: #b4b2ff;
   --ring: 0 0 0 3px #2d289066, 0 0 0 4px #8a87ff;
+  --chart-1: #7470ec;
+  --chart-grid: #ffffff14;
+  --chart-text: #a7a7b3;
+  --chart-critical: #e65a5a;
 }

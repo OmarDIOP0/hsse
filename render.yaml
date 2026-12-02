@@ -1,0 +1,28 @@
+# Blueprint Render : un service web Docker + une base PostgreSQL, dans la même région (connexion interne).
+# Render > New > Blueprint > choisir ce dépôt. Voir README.md, section « Déploiement sur Render ».
+services:
+  - type: web
+    name: docuflow
+    runtime: docker
+    plan: free
+    region: frankfurt          # région la plus proche de Dakar
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true           # redéploie à chaque push sur la branche suivie
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Demo            # données et comptes de démonstration ; « Production » pour un vrai déploiement
+      - key: DATABASE_URL      # PostgreSQL imposé automatiquement quand cette variable existe
+        fromDatabase:
+          name: docuflow-db
+          property: connectionString
+      - key: Proxy__TrustForwardedHeaders
+        value: "true"          # Render termine le HTTPS devant l'application
+
+databases:
+  - name: docuflow-db
+    plan: free
+    region: frankfurt
+    databaseName: docuflow
+    user: docuflow

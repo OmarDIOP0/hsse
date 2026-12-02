@@ -79,7 +79,7 @@ public sealed class InfrastructureTests
         Assert.Contains("Username=docuflow", cs, StringComparison.Ordinal);
         Assert.Contains("Password=p@ss", cs, StringComparison.Ordinal);
         Assert.Contains("Database=docuflow_db", cs, StringComparison.Ordinal);
-        Assert.Contains("SSL Mode=Require", cs, StringComparison.Ordinal);
+        Assert.Contains("SSL Mode=Prefer", cs, StringComparison.Ordinal);
     }
 
     [Fact]

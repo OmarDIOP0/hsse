@@ -136,11 +136,14 @@ public sealed class EvidenceService(
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException) when (await db.Evidences.IgnoreQueryFilters().AnyAsync(e => e.ClientId == upload.ClientId, ct))
+        catch (DbUpdateException)
         {
             // Deux envois simultanés du même élément (onglet + synchronisation) : le premier a gagné.
-            var id = await db.Evidences.IgnoreQueryFilters().Where(e => e.ClientId == upload.ClientId).Select(e => e.Id).FirstAsync(ct);
-            return OperationResult<CreateResult>.Success(new CreateResult(id, true));
+            db.ChangeTracker.Clear();
+            var winner = await db.Evidences.IgnoreQueryFilters().Where(e => e.ClientId == upload.ClientId)
+                .Select(e => (int?)e.Id).FirstOrDefaultAsync(ct);
+            if (winner is null) throw;
+            return OperationResult<CreateResult>.Success(new CreateResult(winner.Value, true));
         }
 
         await audit.LogAsync(AuditActions.EvidenceAdded, $"Évidence « {title} »{(document is null ? "" : $" sur « {document.Title} »")}",

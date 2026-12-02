@@ -17,6 +17,7 @@ function copy(from, to) {
 
 copy("htmx.org/dist/htmx.min.js", "lib/htmx/htmx.min.js");
 copy("@alpinejs/csp/dist/cdn.min.js", "lib/alpine/alpine-csp.min.js");
+copy("chart.js/dist/chart.umd.min.js", "lib/chartjs/chart.umd.min.js");
 
 for (const w of [400, 500, 600, 700, 800]) {
   copy(`@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${w}-normal.woff2`,

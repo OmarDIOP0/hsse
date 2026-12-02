@@ -1,0 +1,106 @@
+@using HSSE.Services.Reports
+@model ReportsViewModel
+@{
+    var r = Model.Report;
+    var f = Model.Filter;
+    var documentReport = f.Type is "registre" or "signatures" or "retards" or "a-reviser";
+}
+<section class="card stack" aria-labelledby="report-title">
+    <div class="cluster between items-start">
+        <div>
+            <h2 id="report-title" class="section-title">@r.Title</h2>
+            <p class="text-sm text-muted">@r.Description</p>
+        </div>
+        <div class="cluster cluster-sm">
+            <a class="btn btn--secondary btn--sm" href="/rapports/export?format=xlsx&@Model.Query()" hx-boost="false"><icon name="file-down" size="sm" /> Excel</a>
+            <a class="btn btn--primary btn--sm" href="/rapports/export?format=pdf&@Model.Query()" hx-boost="false"><icon name="printer" size="sm" /> PDF</a>
+        </div>
+    </div>
+
+    <form class="library-toolbar__row" method="get" action="/rapports" hx-get="/rapports" hx-target="#report" hx-push-url="true" hx-trigger="change, submit">
+        <input type="hidden" name="type" value="@f.Type" />
+        @if (documentReport)
+        {
+            <label class="visually-hidden" for="rp-dept">Département</label>
+            <select class="select select--pill" id="rp-dept" name="dept">
+                <option value="">Tous les départements</option>
+                @foreach (var d in Model.Departments) { <option value="@d.Value" selected="@(f.Dept == d.Value)">@d.Label</option> }
+            </select>
+            <label class="visually-hidden" for="rp-type">Type de document</label>
+            <select class="select select--pill" id="rp-type" name="doctype">
+                <option value="">Tous les types</option>
+                @foreach (var t in Model.Types) { <option value="@t.Value" selected="@(f.DocType == t.Value)">@t.Label</option> }
+            </select>
+        }
+        @if (f.Type == "registre")
+        {
+            <label class="visually-hidden" for="rp-statut">Périmètre</label>
+            <select class="select select--pill" id="rp-statut" name="statut">
+                <option value="">Hors archivés</option>
+                <option value="en-vigueur" selected="@(f.Statut == "en-vigueur")">En vigueur uniquement</option>
+                <option value="tous" selected="@(f.Statut == "tous")">Tous, archivés compris</option>
+            </select>
+        }
+        @if (f.Type == "signatures")
+        {
+            <div class="segmented" role="radiogroup" aria-label="Regroupement">
+                <label class="segmented__item segmented__item--radio"><input type="radio" name="par" value="document" checked="@(f.Par != "departement")" /> Par document</label>
+                <label class="segmented__item segmented__item--radio"><input type="radio" name="par" value="departement" checked="@(f.Par == "departement")" /> Par département</label>
+            </div>
+        }
+        @if (f.Type == "a-reviser")
+        {
+            <label class="visually-hidden" for="rp-horizon">Horizon</label>
+            <select class="select select--pill" id="rp-horizon" name="horizon">
+                @foreach (var h in new[] { 30, 60, 90, 180 }) { <option value="@h" selected="@(f.Horizon == h)">Sous @h jours</option> }
+            </select>
+        }
+        @if (f.Type == "audit")
+        {
+            <label class="field__label" for="rp-du">Du</label>
+            <input class="input select--pill" type="date" id="rp-du" name="du" value="@f.Du" />
+            <label class="field__label" for="rp-au">au</label>
+            <input class="input select--pill" type="date" id="rp-au" name="au" value="@f.Au" />
+            <label class="visually-hidden" for="rp-action">Action</label>
+            <select class="select select--pill" id="rp-action" name="action">
+                <option value="">Toutes les actions</option>
+                @foreach (var (code, label) in AuditLabels.All) { <option value="@code" selected="@(f.Action == code)">@label</option> }
+            </select>
+            <input class="input select--pill" name="utilisateur" value="@f.Utilisateur" placeholder="Utilisateur" aria-label="Utilisateur" />
+            <button type="submit" class="btn btn--secondary btn--sm">Filtrer</button>
+        }
+    </form>
+
+    <p class="text-xs text-muted">
+        @(r.Filters.Count > 0 ? $"Filtres : {string.Join(" · ", r.Filters)}. " : "")Données au @DakarTime.DateTimeText(r.GeneratedAt).
+    </p>
+
+    @if (r.Rows.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateModel("check-check", "Rien à signaler", "Aucune ligne pour ces filtres.", "success", true)' />
+    }
+    else
+    {
+        <div class="table-wrap table-wrap--cards report-table">
+            <table class="table table--cards">
+                <thead><tr>@foreach (var c in r.Columns) { <th scope="col" class="@(c.Numeric ? "num" : "")">@c.Title</th> }</tr></thead>
+                <tbody>
+                    @for (var i = 0; i < Math.Min(r.Rows.Count, Model.PreviewRows); i++)
+                    {
+                        var row = r.Rows[i];
+                        <tr class="@(r.AlertRows.Contains(i) ? "is-alert" : "")">
+                            @for (var c = 0; c < r.Columns.Count; c++)
+                            {
+                                <td data-label="@(c == 0 ? "" : r.Columns[c].Title)" class="@(r.Columns[c].Numeric ? "num" : "")">@(c < row.Length ? row[c] : "")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-sm text-muted">
+            @Model.Total ligne(s)@(Model.Total > Model.PreviewRows ? $" — aperçu des {Model.PreviewRows} premières, l'export contient tout" : "").
+            @if (r.AlertRows.Count > 0) { <span class="text-danger"> En rouge : retard ou expiration.</span> }
+        </p>
+    }
+</section>
