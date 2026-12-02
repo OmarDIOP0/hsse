@@ -232,6 +232,7 @@ public static class AuditActions
     public const string FileDownloaded = "file.downloaded";
     public const string ReportExported = "report.exported";
     public const string EvidenceAdded = "evidence.added";
+    public const string EvidenceRemoved = "evidence.removed";
     public const string RightsChanged = "user.rights_changed";
     public const string SettingsChanged = "settings.changed";
 }

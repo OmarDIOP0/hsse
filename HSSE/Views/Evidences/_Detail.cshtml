@@ -1,0 +1,76 @@
+@model HSSE.Services.Evidences.EvidenceCard
+@{
+    var canDelete = ViewData["CanDelete"] is true;
+}
+<div class="evidence-detail">
+    <div class="evidence-detail__media">
+        @if (Model.IsImage)
+        {
+            <img src="/fichiers/@Model.FileId" alt="@Model.Title" />
+        }
+        else
+        {
+            <div class="empty empty--compact">
+                <span class="empty__art"><icon name="@(Model.ContentType == "application/pdf" ? "file-text" : "paperclip")" /></span>
+                <p class="empty__title">@Model.FileName</p>
+                <p class="empty__text">@(Model.Size / 1024) Ko</p>
+            </div>
+        }
+    </div>
+    <div class="stack">
+        <div>
+            <span class="badge badge--review badge--plain">@Labels.Evidence(Model.Type)</span>
+            <h2 class="section-title mt-2">@Model.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="mt-2">@Model.Description</p>
+            }
+        </div>
+        <dl class="side-facts">
+            <dt>Auteur</dt>
+            <dd>@Model.AuthorName@(Model.Department is null ? "" : $" · {Model.Department}")</dd>
+            <dt>Prise le</dt>
+            <dd>@DakarTime.DateTimeText(Model.CapturedAt)@(Math.Abs((Model.CreatedAt - Model.CapturedAt).TotalMinutes) > 10 ? $" (reçue le {DakarTime.DateTimeText(Model.CreatedAt)})" : "")</dd>
+            @if (Model.DocumentTitle is not null)
+            {
+                <dt>Document</dt>
+                <dd><a href="/documents/@Model.DocumentId"><span class="mono">@Model.DocumentCode</span> · @Model.DocumentTitle</a></dd>
+            }
+        </dl>
+        @if (Model.HasLocation)
+        {
+            <a class="map-thumb" href="https://www.openstreetmap.org/?mlat=@Model.LatText&mlon=@Model.LonText#map=18/@Model.LatText/@Model.LonText"
+               target="_blank" rel="noopener noreferrer" aria-label="Voir l'emplacement sur la carte">
+                <svg viewBox="0 0 320 140" aria-hidden="true" focusable="false">
+                    <defs><pattern id="grid-@Model.Id" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity=".12" /></pattern></defs>
+                    <rect width="320" height="140" fill="url(#grid-@Model.Id)" />
+                    <path d="M0 96 C60 80 110 112 170 92 S270 70 320 84" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="10" />
+                    @if (Model.Accuracy is { } accuracy)
+                    {
+                        <circle cx="160" cy="62" r="@Math.Clamp(accuracy, 8, 50)" fill="#3e3c90" fill-opacity=".15" stroke="#3e3c90" stroke-opacity=".4" />
+                    }
+                    <path d="M160 70c-12-14-18-22-18-30a18 18 0 1 1 36 0c0 8-6 16-18 30z" fill="#e70000" />
+                    <circle cx="160" cy="40" r="6" fill="#fff" />
+                </svg>
+                <span class="map-thumb__caption">
+                    <icon name="map-pin" size="sm" /> @Model.LatText, @Model.LonText@(Model.Accuracy is { } acc ? $" · précision ± {acc:0} m" : "")
+                    <icon name="external-link" size="sm" />
+                </span>
+            </a>
+        }
+        else
+        {
+            <p class="text-sm text-muted"><icon name="map-pin" size="sm" /> Pas de position GPS enregistrée.</p>
+        }
+        <div class="cluster">
+            <a class="btn btn--secondary btn--sm" href="/fichiers/@Model.FileId?telecharger=true"><icon name="download" size="sm" /> Télécharger</a>
+            @if (canDelete)
+            {
+                <form method="post" action="/evidences/@Model.Id/supprimer" data-confirm="Retirer cette évidence ? Elle restera dans le journal d'audit.">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn--danger-soft btn--sm"><icon name="trash-2" size="sm" /> Retirer</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

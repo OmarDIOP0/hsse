@@ -351,7 +351,13 @@
 
     function update() {
       const rect = reader.getBoundingClientRect();
-      const progress = reachedEnd ? 1 : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / rect.height));
+      let progress = reachedEnd ? 1 : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / rect.height));
+      // Second critère (si l'observateur ne s'est pas déclenché) : le bas du document est à l'écran.
+      if (!reachedEnd && progress >= 0.98) {
+        reachedEnd = true;
+        sessionStorage.setItem(key, "1");
+        progress = 1;
+      }
       if (bar) bar.style.width = `${Math.round(progress * 100)}%`;
       const left = Math.max(0, min - elapsed);
       const ready = reachedEnd && left === 0;

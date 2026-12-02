@@ -1,0 +1,107 @@
+@model EvidenceFormViewModel
+@{
+    ViewData["Title"] = "Nouvelle évidence";
+    ViewData["Parent"] = "Évidences";
+    ViewData["ParentUrl"] = "/evidences";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Ajouter une évidence</h1>
+        <p class="page-subtitle">Fonctionne aussi sans réseau : l'évidence part toute seule au retour de la connexion.</p>
+    </div>
+</header>
+
+<form id="evidence-form" class="layout-aside" method="post" action="/api/evidences" enctype="multipart/form-data" novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ClientId" id="ev-client-id" />
+    <input type="hidden" name="Latitude" id="ev-lat" />
+    <input type="hidden" name="Longitude" id="ev-lon" />
+    <input type="hidden" name="Accuracy" id="ev-acc" />
+    <input type="hidden" name="CapturedAt" id="ev-captured" />
+
+    <div class="stack stack-lg">
+        <section class="card stack">
+            <fieldset>
+                <legend class="field__label mb-2">Type</legend>
+                <div class="mode-picker evidence-types">
+                    @foreach (var (type, icon, hint) in new[]
+                    {
+                        (EvidenceType.Photo, "camera", "Photo terrain géolocalisée"),
+                        (EvidenceType.InterventionReport, "wrench", "PDF, Word ou photo"),
+                        (EvidenceType.MeetingMinutes, "users", "PDF ou Word"),
+                        (EvidenceType.SupportingDocument, "paperclip", "PDF, image, Word, Excel"),
+                    })
+                    {
+                        <label class="mode-option">
+                            <input type="radio" name="Type" value="@type" checked="@(type == EvidenceType.Photo)" />
+                            <icon name="@icon" />
+                            <span><span class="text-strong" style="display:block">@Labels.Evidence(type)</span><span class="text-xs text-muted">@hint</span></span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <span class="field__label">Fichier</span>
+                <label class="dropzone" id="ev-drop">
+                    <icon name="camera" size="xl" />
+                    <span class="dropzone__title" id="ev-drop-title">Prendre une photo</span>
+                    <span class="text-sm" id="ev-drop-hint">ou choisir une image · compressée avant l'envoi</span>
+                    <input type="file" id="ev-file" accept="image/*" capture="environment" />
+                </label>
+                <div class="previews" id="ev-preview" hidden></div>
+                <span class="field__error" id="ev-file-error" hidden></span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="ev-title">Titre</label>
+                <input class="input" id="ev-title" name="Title" maxlength="200" required placeholder="Ex. Contrôle des twistlocks — poste 2" />
+                <span class="field__error" id="ev-title-error" hidden>Donnez un titre (3 caractères au moins).</span>
+            </div>
+            <div class="field">
+                <label class="field__label" for="ev-description">Description</label>
+                <textarea class="textarea" id="ev-description" name="Description" maxlength="2000" placeholder="Ce que montre l'évidence, constat, action menée…"></textarea>
+            </div>
+            <div class="field">
+                <label class="field__label" for="ev-document">Document lié</label>
+                <select class="select" id="ev-document" name="DocumentId">
+                    <option value="">Aucun (partagé avec le personnel)</option>
+                    @foreach (var d in Model.Documents)
+                    {
+                        <option value="@d.Value" selected="@(Model.DocumentId?.ToString() == d.Value)">@d.Label</option>
+                    }
+                </select>
+            </div>
+        </section>
+    </div>
+
+    <aside class="stack">
+        <section class="card stack" aria-labelledby="gps-title">
+            <div class="cluster between">
+                <h2 id="gps-title" class="card__title">Position</h2>
+                <span class="badge badge--plain" id="gps-badge">Non relevée</span>
+            </div>
+            <div class="map-thumb map-thumb--live" id="gps-map" hidden aria-hidden="true">
+                <svg viewBox="0 0 320 140" focusable="false">
+                    <defs><pattern id="grid-live" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity=".12" /></pattern></defs>
+                    <rect width="320" height="140" fill="url(#grid-live)" />
+                    <circle id="gps-accuracy" cx="160" cy="62" r="24" fill="#3e3c90" fill-opacity=".15" stroke="#3e3c90" stroke-opacity=".4" />
+                    <path d="M160 70c-12-14-18-22-18-30a18 18 0 1 1 36 0c0 8-6 16-18 30z" fill="#e70000" />
+                    <circle cx="160" cy="40" r="6" fill="#fff" />
+                </svg>
+            </div>
+            <p class="text-sm text-muted" id="gps-text">La position est relevée avec la photo (vous pouvez refuser : l'évidence sera envoyée sans).</p>
+            <button type="button" class="btn btn--secondary btn--sm" id="gps-button"><icon name="map-pin" size="sm" /> Relever ma position</button>
+        </section>
+
+        <div class="cluster end">
+            <a class="btn btn--secondary" href="/evidences">Annuler</a>
+            <button type="submit" class="btn btn--primary" id="ev-submit"><icon name="upload" /> Envoyer</button>
+        </div>
+        <p class="text-xs text-muted" id="net-hint" hidden><icon name="wifi-off" size="sm" /> Hors ligne : l'évidence sera gardée sur ce téléphone puis envoyée automatiquement.</p>
+    </aside>
+</form>
+
+@section Scripts {
+    <script src="~/js/evidence.js" asp-append-version="true"></script>
+}

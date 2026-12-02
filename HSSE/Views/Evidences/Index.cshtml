@@ -1,0 +1,71 @@
+@model EvidenceGalleryViewModel
+@{
+    ViewData["Title"] = "Évidences";
+    var f = Model.Filter;
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Évidences</h1>
+        <p class="page-subtitle">@(Model.DocumentTitle is null ? "Photos terrain, rapports d'intervention, comptes-rendus et justificatifs." : $"Rattachées à « {Model.DocumentTitle} ».")</p>
+    </div>
+    <a class="btn btn--primary" href="/evidences/nouvelle@(f.Document is { } d ? $"?document={d}" : "")"><icon name="camera" /> Ajouter une évidence</a>
+</header>
+
+@* File d'attente hors ligne : remplie par evidence.js à partir d'IndexedDB. *@
+<section id="queue-panel" class="card stack mb-4" hidden aria-live="polite">
+    <div class="cluster between">
+        <div class="cluster cluster-sm">
+            <span class="tile-icon"><icon name="cloud-off" /></span>
+            <div>
+                <h2 class="card__title">En attente d'envoi</h2>
+                <p class="text-sm text-muted" id="queue-hint">Ces évidences sont gardées sur cet appareil et partiront automatiquement au retour du réseau.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm" id="queue-retry"><icon name="refresh-cw" size="sm" /> Envoyer maintenant</button>
+    </div>
+    <ul class="list" id="queue-list"></ul>
+</section>
+
+<form class="library-toolbar" method="get" action="/evidences" hx-get="/evidences" hx-target="#gallery" hx-push-url="true" hx-trigger="change" hx-indicator="#gallery">
+    <div class="library-toolbar__row">
+        <label class="visually-hidden" for="ev-dept">Département</label>
+        <select class="select" id="ev-dept" name="dept">
+            <option value="">Tous les départements</option>
+            @foreach (var d in Model.Departments)
+            {
+                <option value="@d.Value" selected="@(f.Dept == d.Value)">@d.Label</option>
+            }
+        </select>
+        <label class="field__label" for="ev-from">Du</label>
+        <input class="input select--pill" type="date" id="ev-from" name="du" value="@f.Du" />
+        <label class="field__label" for="ev-to">au</label>
+        <input class="input select--pill" type="date" id="ev-to" name="au" value="@f.Au" />
+        <label class="check-pill"><input type="checkbox" name="miennes" value="true" checked="@f.Miennes" /> Mes évidences</label>
+        <noscript><button type="submit" class="btn btn--secondary btn--sm">Filtrer</button></noscript>
+    </div>
+    <input type="hidden" name="type" value="@f.Type" />
+    @if (f.Document is { } docId)
+    {
+        <input type="hidden" name="document" value="@docId" />
+    }
+</form>
+
+<div id="gallery" aria-live="polite">
+    <partial name="_Gallery" model="Model" />
+</div>
+
+<dialog id="evidence-dialog" class="modal modal--wide" aria-label="Évidence">
+    <div class="modal__panel">
+        <div class="modal__header">
+            <span class="eyebrow">Évidence</span>
+            <button type="button" class="icon-btn" data-close-dialog aria-label="Fermer"><icon name="x" /></button>
+        </div>
+        <div id="evidence-dialog-body">
+            <div class="stack"><span class="skeleton skeleton--card"></span><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/evidence.js" asp-append-version="true"></script>
+}

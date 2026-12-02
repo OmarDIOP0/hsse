@@ -85,6 +85,7 @@ builder.Services.AddScoped<HSSE.Services.Workflow.WorkflowService>();
 builder.Services.AddScoped<AudienceResolver>();
 builder.Services.AddScoped<HSSE.Services.Workflow.DelegationService>();
 builder.Services.AddScoped<HSSE.Services.Reading.ReadingService>();
+builder.Services.AddScoped<HSSE.Services.Evidences.EvidenceService>();
 builder.Services.AddSingleton<HSSE.Services.Reading.ISignatureSealer, HSSE.Services.Reading.DataProtectionSignatureSealer>();
 builder.Services.AddScoped<HSSE.BackgroundJobs.ReadingReminders>();
 builder.Services.AddScoped<HSSE.BackgroundJobs.WorkflowAlerts>();

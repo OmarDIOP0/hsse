@@ -312,3 +312,35 @@ public sealed class ToSignViewModel
     public required IReadOnlyList<HSSE.Services.Reading.ToSignItem> Items { get; init; }
     public DateTime Now { get; init; } = DateTime.UtcNow;
 }
+
+// ------------------------------------------------------------------ Évidences
+
+public sealed class EvidenceGalleryViewModel
+{
+    public required HSSE.Services.Evidences.EvidenceFilter Filter { get; init; }
+    public required IReadOnlyList<HSSE.Services.Evidences.EvidenceCard> Items { get; init; }
+    public required PageInfo Paging { get; init; }
+    public required IReadOnlyDictionary<EvidenceType, int> Counts { get; init; }
+    public required IReadOnlyList<FilterOption> Departments { get; init; }
+    public string? DocumentTitle { get; init; }
+    public DateTime Now { get; init; } = DateTime.UtcNow;
+
+    public string Url(int? page = null, string? type = null, bool keepType = true)
+    {
+        var f = Filter;
+        var values = new Dictionary<string, string?>
+        {
+            ["type"] = keepType ? type ?? f.Type : type, ["dept"] = f.Dept, ["document"] = f.Document?.ToString(),
+            ["du"] = f.Du, ["au"] = f.Au, ["miennes"] = f.Miennes ? "true" : null,
+            ["page"] = page is null or 1 ? null : page.ToString(),
+        };
+        var query = string.Join("&", values.Where(v => !string.IsNullOrEmpty(v.Value)).Select(v => $"{v.Key}={Uri.EscapeDataString(v.Value!)}"));
+        return "/evidences" + (query.Length > 0 ? "?" + query : "");
+    }
+}
+
+public sealed class EvidenceFormViewModel
+{
+    public required IReadOnlyList<FilterOption> Documents { get; init; }
+    public int? DocumentId { get; init; }
+}

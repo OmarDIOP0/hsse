@@ -1,0 +1,62 @@
+@model EvidenceGalleryViewModel
+@{
+    var total = Model.Counts.Values.Sum();
+    var active = Model.Filter.Type;
+}
+<div class="stack">
+    <div class="chips" role="group" aria-label="Filtrer par type">
+        <a class="chip" href="@Model.Url(type: null, keepType: false)" hx-get="@Model.Url(type: null, keepType: false)" hx-target="#gallery" hx-push-url="true"
+           aria-pressed="@(string.IsNullOrEmpty(active) ? "true" : "false")">Toutes <span class="chip__count num">(@total)</span></a>
+        @foreach (var type in Enum.GetValues<EvidenceType>())
+        {
+            var url = Model.Url(type: type.ToString());
+            <a class="chip" href="@url" hx-get="@url" hx-target="#gallery" hx-push-url="true" aria-pressed="@(active == type.ToString() ? "true" : "false")">
+                @Labels.Evidence(type) <span class="chip__count num">(@Model.Counts.GetValueOrDefault(type))</span>
+            </a>
+        }
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card">
+            <partial name="_EmptyState" model='new EmptyStateModel("camera", "Aucune évidence",
+                "Photos géolocalisées, rapports d’intervention et comptes-rendus apparaîtront ici. Ajoutez-en une depuis le terrain, même sans réseau.",
+                ActionLabel: "Ajouter une évidence", ActionUrl: "/evidences/nouvelle")' />
+        </div>
+    }
+    else
+    {
+        <div class="gallery">
+            @foreach (var e in Model.Items)
+            {
+                <article class="card evidence">
+                    <button type="button" class="evidence__media" data-open-dialog="evidence-dialog"
+                            hx-get="/evidences/@e.Id" hx-target="#evidence-dialog-body" aria-label="Voir « @e.Title »">
+                        @if (e.IsImage)
+                        {
+                            <img src="/fichiers/@e.FileId" alt="" loading="lazy" decoding="async" />
+                        }
+                        else
+                        {
+                            <icon name="@(e.ContentType == "application/pdf" ? "file-text" : "paperclip")" size="xl" />
+                        }
+                        @if (e.HasLocation)
+                        {
+                            <span class="evidence__gps"><icon name="map-pin" size="sm" /> GPS</span>
+                        }
+                    </button>
+                    <div class="evidence__body">
+                        <span class="badge badge--review badge--plain">@Labels.Evidence(e.Type)</span>
+                        <h3 class="text-strong mt-1">@e.Title</h3>
+                        @if (e.DocumentTitle is not null)
+                        {
+                            <a class="text-xs truncate" href="/documents/@e.DocumentId"><icon name="file-text" size="sm" /> @e.DocumentTitle</a>
+                        }
+                        <p class="text-xs text-muted">@e.AuthorName · @DakarTime.Relative(e.CapturedAt, Model.Now)</p>
+                    </div>
+                </article>
+            }
+        </div>
+        <partial name="_Pager" model='new PagerModel(Model.Paging, p => Model.Url(page: p), "gallery", "évidences")' />
+    }
+</div>

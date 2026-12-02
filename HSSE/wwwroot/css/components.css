@@ -1025,3 +1025,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .segmented__item--radio input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented__item--radio:has(input:checked) { background: var(--surface-0); color: var(--ink-900); box-shadow: var(--shadow-sm); }
 .segmented__item--radio:has(input:focus-visible) { box-shadow: var(--ring); }
+
+/* Encadré avec bouton : le bouton garde sa forme et passe à la ligne sur petit écran */
+.callout { flex-wrap: wrap; }
+.callout > div { flex: 1 1 200px; min-width: 0; }
+.callout > .btn, .callout > a.btn { flex: none; align-self: center; }

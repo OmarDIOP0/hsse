@@ -5,6 +5,7 @@ using HSSE.Services;
 using System.Security.Claims;
 using HSSE.BackgroundJobs;
 using HSSE.Services.Auth;
+using HSSE.Services.Reading;
 using HSSE.Services.Workflow;
 using HSSE.Services.Documents;
 using HSSE.Services.Files;
@@ -55,6 +56,9 @@ public sealed class SeedTests : IAsyncLifetime
         services.AddScoped<AudienceResolver>();
         services.AddScoped<WorkflowService>();
         services.AddScoped<WorkflowAlerts>();
+        services.AddScoped<ReadingService>();
+        services.AddSingleton<ISignatureSealer, DataProtectionSignatureSealer>();
+        services.AddScoped<ReadingReminders>();
         _services = services.BuildServiceProvider();
 
         using var scope = _services.CreateScope();
@@ -254,7 +258,7 @@ public sealed class SeedTests : IAsyncLifetime
             Assert.Equal(DocumentStatus.Obsolete, document.Versions.Single(v => v.Number == 1).Status);
             Assert.True(document.ExpiresAt > DateTime.UtcNow.AddMonths(23));
 
-            var key = $"publication:{v2.Id}";
+            var key = $"sign-request:{v2.Id}";
             Assert.True(await db.Notifications.CountAsync(n => n.DedupKey == key) > 3);
             Assert.True(await db.EmailOutbox.CountAsync() > emailsBefore);
             Assert.True(await db.WorkflowSteps.AnyAsync(s => s.DocumentId == id && s.Stage == WorkflowStage.Publication && s.VersionId == v2.Id));
@@ -335,6 +339,115 @@ public sealed class SeedTests : IAsyncLifetime
         var second = await alerts.RunAsync(DateTime.UtcNow);
         Assert.True(first > 0);
         Assert.Equal(0, second);
+    }
+
+    // ------------------------------------------------------------------ Lecture et signature
+
+    private async Task<(IServiceScope Scope, AppDbContext Db, ReadingService Reading)> ReaderAsync(string number)
+    {
+        var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        _http.HttpContext = new DefaultHttpContext { User = await PrincipalAsync(db, number) };
+        return (scope, db, scope.ServiceProvider.GetRequiredService<ReadingService>());
+    }
+
+    [Fact]
+    public async Task Publication_launches_a_reading_campaign_for_the_audience()
+    {
+        await Hsse_review_requires_checklist_then_final_approval_publishes();
+        using var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var document = await db.Documents.FirstAsync(d => d.Title == "Instruction de travail à quai");
+        var campaign = await db.ReadingCampaigns.Include(c => c.Signatures)
+            .FirstAsync(c => c.DocumentId == document.Id && c.VersionId == document.CurrentVersionId);
+        Assert.Equal(CampaignStatus.Active, campaign.Status);
+        Assert.True(campaign.Signatures.Count > 3);
+        Assert.All(campaign.Signatures, s => Assert.Equal(SignatureStatus.Pending, s.Status));
+        Assert.True(campaign.DueAt > DateTime.UtcNow.AddDays(9));
+        Assert.True(await db.Notifications.CountAsync(n => n.Type == NotificationType.SignatureRequest
+                                                            && n.Url == $"/documents/{document.Id}/lire") > 3);
+    }
+
+    [Fact]
+    public async Task Signing_requires_reading_time_identity_and_produces_a_sealed_proof()
+    {
+        await SeedAsync();
+        var (scope, db, reading) = await ReaderAsync("DKR0006"); // Aminata : Port des EPI non signé
+        using var _ = scope;
+        var id = await DocIdAsync(db, "Port des EPI obligatoires");
+
+        var context = await reading.OpenAsync(id);
+        Assert.NotNull(context);
+        Assert.NotNull(context.Signature.OpenedAt);
+
+        var tooFast = await reading.SignAsync(id, new SignRequest { Acknowledged = true, ScrolledToEnd = true, Secret = DataSeeder.DemoPassword });
+        Assert.False(tooFast.Ok);
+        Assert.Contains("Prenez le temps de lire", tooFast.Error, StringComparison.Ordinal);
+
+        context.Signature.OpenedAt = DateTime.UtcNow.AddMinutes(-2);
+        await db.SaveChangesAsync();
+
+        var notScrolled = await reading.SignAsync(id, new SignRequest { Acknowledged = true, Secret = DataSeeder.DemoPassword });
+        Assert.False(notScrolled.Ok);
+
+        var wrong = await reading.SignAsync(id, new SignRequest { Acknowledged = true, ScrolledToEnd = true, Secret = "mauvais" });
+        Assert.False(wrong.Ok);
+        Assert.Equal("Mot de passe incorrect.", wrong.Error);
+
+        var signed = await reading.SignAsync(id, new SignRequest { Acknowledged = true, ScrolledToEnd = true, Secret = DataSeeder.DemoPassword });
+        Assert.True(signed.Ok, signed.Error);
+        var signature = signed.Value!;
+        var version = await db.DocumentVersions.FirstAsync(v => v.Id == signature.Campaign!.VersionId);
+        Assert.Equal(SignatureStatus.Signed, signature.Status);
+        Assert.Equal(version.ContentHash, signature.VersionHash);
+        Assert.True(signature.ReadSeconds >= 60);
+        Assert.True(reading.VerifySeal(signature, version.Id));
+        Assert.True(await db.AuditLogs.AnyAsync(a => a.Action == AuditActions.Signed && a.UserId == signature.UserId && a.EntityId == id.ToString()));
+
+        // Une preuve modifiée après coup ne correspond plus à son sceau.
+        signature.VersionHash = new string('0', 64);
+        Assert.False(reading.VerifySeal(signature, version.Id));
+
+        var twice = await reading.SignAsync(id, new SignRequest { Acknowledged = true, ScrolledToEnd = true, Secret = DataSeeder.DemoPassword });
+        Assert.False(twice.Ok);
+    }
+
+    [Fact]
+    public async Task A_signature_pin_can_be_set_and_used()
+    {
+        await SeedAsync();
+        var (scope, db, reading) = await ReaderAsync("DKR0006");
+        using var _ = scope;
+        Assert.False((await reading.SetPinAsync(DataSeeder.DemoPassword, "1234", "1234")).Ok);
+        Assert.False((await reading.SetPinAsync("mauvais", "4826", "4826")).Ok);
+        Assert.True((await reading.SetPinAsync(DataSeeder.DemoPassword, "4826", "4826")).Ok);
+
+        var id = await DocIdAsync(db, "Port des EPI obligatoires");
+        var context = await reading.OpenAsync(id);
+        Assert.True(context!.HasPin);
+        context.Signature.OpenedAt = DateTime.UtcNow.AddMinutes(-2);
+        await db.SaveChangesAsync();
+
+        var signed = await reading.SignAsync(id, new SignRequest { Method = "pin", Secret = "4826", Acknowledged = true, ScrolledToEnd = true });
+        Assert.True(signed.Ok, signed.Error);
+        Assert.Equal(SignatureMethod.Pin, signed.Value!.Method);
+    }
+
+    [Fact]
+    public async Task Reading_reminders_are_sent_once_and_escalate_late_readers()
+    {
+        await SeedAsync();
+        using var scope = _services.CreateScope();
+        _http.HttpContext = null;
+        var reminders = scope.ServiceProvider.GetRequiredService<ReadingReminders>();
+        var first = await reminders.RunAsync(DateTime.UtcNow);
+        var second = await reminders.RunAsync(DateTime.UtcNow);
+        Assert.True(first > 0);
+        Assert.Equal(0, second);
+
+        // Une semaine plus tard, un nouveau rappel hebdomadaire part pour les retardataires.
+        var nextWeek = await reminders.RunAsync(DateTime.UtcNow.AddDays(8));
+        Assert.True(nextWeek > 0);
     }
 }
 
