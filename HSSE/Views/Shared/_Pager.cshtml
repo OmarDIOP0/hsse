@@ -1,0 +1,52 @@
+@model PagerModel
+@{
+    var p = Model.Paging;
+    string? hx(int page) => Model.HxTarget is null ? null : Model.UrlFor(page);
+}
+@if (p.Total > 0)
+{
+    <nav class="pagination mt-6" aria-label="Pagination">
+        <span class="pagination__info num">@p.From–@p.To sur @p.Total @Model.Noun</span>
+        @if (p.Pages > 1)
+        {
+            <ul class="pagination__pages">
+                <li>
+                    @if (p.HasPrevious)
+                    {
+                        <a class="pagination__link" href="@Model.UrlFor(p.Page - 1)" hx-get="@hx(p.Page - 1)" hx-target="#@Model.HxTarget"
+                           hx-push-url="true" aria-label="Page précédente"><icon name="chevron-left" size="sm" /></a>
+                    }
+                    else
+                    {
+                        <span class="pagination__link" aria-disabled="true"><icon name="chevron-left" size="sm" /></span>
+                    }
+                </li>
+                @foreach (var pg in p.Window())
+                {
+                    <li>
+                        @if (pg == 0)
+                        {
+                            <span class="pagination__link" aria-hidden="true">…</span>
+                        }
+                        else
+                        {
+                            <a class="pagination__link" href="@Model.UrlFor(pg)" hx-get="@hx(pg)" hx-target="#@Model.HxTarget" hx-push-url="true"
+                               aria-current="@(pg == p.Page ? "page" : null)" aria-label="Page @pg">@pg</a>
+                        }
+                    </li>
+                }
+                <li>
+                    @if (p.HasNext)
+                    {
+                        <a class="pagination__link" href="@Model.UrlFor(p.Page + 1)" hx-get="@hx(p.Page + 1)" hx-target="#@Model.HxTarget"
+                           hx-push-url="true" aria-label="Page suivante"><icon name="chevron-right" size="sm" /></a>
+                    }
+                    else
+                    {
+                        <span class="pagination__link" aria-disabled="true"><icon name="chevron-right" size="sm" /></span>
+                    }
+                </li>
+            </ul>
+        }
+    </nav>
+}

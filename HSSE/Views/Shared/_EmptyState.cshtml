@@ -1,0 +1,10 @@
+@model HSSE.ViewModels.EmptyStateModel
+<div class="empty @(Model.Tone is null ? "" : $"empty--{Model.Tone}") @(Model.Compact ? "empty--compact" : "")" role="status">
+    <span class="empty__art"><icon name="@Model.Icon" /></span>
+    <p class="empty__title">@Model.Title</p>
+    <p class="empty__text">@Model.Text</p>
+    @if (Model.ActionLabel is not null && Model.ActionUrl is not null)
+    {
+        <a class="btn btn--primary btn--sm mt-2" href="@Model.ActionUrl">@Model.ActionLabel</a>
+    }
+</div>

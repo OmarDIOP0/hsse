@@ -1,0 +1,72 @@
+@model CompareViewModel
+@{
+    var d = Model.Document;
+    ViewData["Title"] = "Comparer les versions";
+    ViewData["Parent"] = d.Title;
+    ViewData["ParentUrl"] = $"/documents/{d.Id}";
+    var changed = Model.Sections.Count(s => s.Changed);
+}
+<header class="page-header">
+    <div>
+        <p class="mono text-muted">@d.Code</p>
+        <h1 class="page-title">Comparer les versions</h1>
+        <p class="page-subtitle">@d.Title</p>
+    </div>
+</header>
+
+<form class="card cluster mb-4" method="get" action="/documents/@d.Id/comparer">
+    <div class="field">
+        <label class="field__label" for="from">Version de départ</label>
+        <select class="select select--pill" id="from" name="de">
+            @foreach (var (number, status) in Model.Versions)
+            {
+                <option value="@number" selected="@(number == Model.From)">v@(number) · @Labels.Status(status)</option>
+            }
+        </select>
+    </div>
+    <icon name="arrow-right" class="text-muted" />
+    <div class="field">
+        <label class="field__label" for="to">Version d'arrivée</label>
+        <select class="select select--pill" id="to" name="a">
+            @foreach (var (number, status) in Model.Versions)
+            {
+                <option value="@number" selected="@(number == Model.To)">v@(number) · @Labels.Status(status)</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn--primary btn--sm" style="align-self: flex-end"><icon name="git-compare" size="sm" /> Comparer</button>
+    <div class="grow"></div>
+    <div class="cluster cluster-sm text-sm" style="align-self: flex-end">
+        <span><ins class="diff" style="background:var(--success-50);color:var(--success-700);text-decoration:none;padding:0 4px;border-radius:4px">ajouté</ins></span>
+        <span><del style="background:var(--danger-50);color:var(--danger-600);padding:0 4px;border-radius:4px">supprimé</del></span>
+    </div>
+</form>
+
+@if (Model.From == Model.To)
+{
+    <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("git-compare", "Même version", "Choisissez deux versions différentes.", Compact: true)' /></div>
+}
+else
+{
+    <p class="text-sm text-muted mb-4">v@(Model.From) → v@(Model.To) : @(changed == 0 ? "aucune différence de contenu." : $"{changed} section{(changed > 1 ? "s" : "")} modifiée{(changed > 1 ? "s" : "")}.")</p>
+    <div class="card stack stack-lg">
+        @{ var number = 2; }
+        @foreach (var s in Model.Sections)
+        {
+            <section class="doc-section @(s.Changed ? "" : "diff-section--same")">
+                <h2 class="doc-section__title">
+                    <span class="doc-section__num">@(number++).</span> @s.Title
+                    @if (s.Changed)
+                    {
+                        <span class="badge badge--review badge--plain">+@s.Added / −@s.Removed mots</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge--plain">Inchangée</span>
+                    }
+                </h2>
+                <div class="doc-content diff">@Html.Raw(s.Html)</div>
+            </section>
+        }
+    </div>
+}

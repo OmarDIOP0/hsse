@@ -1,0 +1,144 @@
+@model EditorViewModel
+@{
+    Layout = "_EditorLayout";
+    var d = Model.Document;
+    var v = Model.Version;
+    ViewData["Title"] = $"Rédaction · {d.Title}";
+    var number = 2;
+}
+<div class="editor-shell" id="doc-editor" data-document-id="@d.Id" data-version-id="@v.Id" data-row-version="@d.RowVersion"
+     data-saved-at="@((v.UpdatedAt ?? v.CreatedAt).ToString("O"))">
+    <header class="editor-bar">
+        <a class="icon-btn" href="/documents/@d.Id" aria-label="Retour au document"><icon name="arrow-left" /></a>
+        <div class="editor-bar__title">
+            <strong>@d.Title</strong>
+            <span class="text-xs text-muted"><span class="mono">@d.Code</span> · v@(v.Number) · @Labels.Status(v.Status)</span>
+        </div>
+        <span id="save-state" class="save-state" role="status" aria-live="polite"><icon name="cloud" size="sm" /><span>Aucune modification</span></span>
+        <button type="button" class="btn btn--secondary btn--sm desktop-only" id="save-now"><icon name="save" size="sm" /> Enregistrer</button>
+    </header>
+
+    <div class="editor-body">
+        <nav class="editor-nav" aria-label="Sections du document">
+            <p class="eyebrow" style="padding: 0 12px 8px">Sections</p>
+            <a class="editor-nav__link" href="#section-cartouche"><span class="editor-nav__num">1</span> Cartouche</a>
+            @{ var n = 2; }
+            @foreach (var s in Model.Sections)
+            {
+                <a class="editor-nav__link" href="#section-@s.Key"><span class="editor-nav__num">@(n++)</span> @s.Title@(s.Required ? " *" : "")</a>
+            }
+            <a class="editor-nav__link" href="#section-changes"><span class="editor-nav__num">@n</span> Révision</a>
+            <div class="mt-4" style="padding: 0 12px">
+                <a class="btn btn--ghost btn--sm" href="/documents/@d.Id/proprietes"><icon name="sliders-horizontal" size="sm" /> Propriétés</a>
+            </div>
+        </nav>
+
+        <main id="main" class="editor-main" tabindex="-1">
+            @if (Model.ReviewComments.Count > 0)
+            {
+                <div class="callout callout--warning">
+                    <icon name="message-square" />
+                    <div class="stack stack-sm">
+                        <p class="callout__title">Remarques des valideurs à traiter</p>
+                        @foreach (var c in Model.ReviewComments)
+                        {
+                            <p class="text-sm"><strong>@c.AuthorName</strong>@(c.SectionTitle is null ? "" : $" · section {Model.Sections.FirstOrDefault(s => s.Key == c.SectionTitle)?.Title ?? c.SectionTitle}") : « @c.Body »</p>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="toolbar" role="toolbar" aria-label="Mise en forme">
+                <button type="button" class="toolbar__btn" data-cmd="undo" aria-label="Annuler"><icon name="undo-2" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="redo" aria-label="Rétablir"><icon name="redo-2" size="sm" /></button>
+                <span class="toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="toolbar__btn" data-cmd="h3" aria-label="Titre" aria-pressed="false"><icon name="heading-3" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="h4" aria-label="Sous-titre" aria-pressed="false"><icon name="heading-4" size="sm" /></button>
+                <span class="toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="toolbar__btn" data-cmd="bold" aria-label="Gras (Ctrl+B)" aria-pressed="false"><icon name="bold" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="italic" aria-label="Italique (Ctrl+I)" aria-pressed="false"><icon name="italic" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="underline" aria-label="Souligné (Ctrl+U)" aria-pressed="false"><icon name="underline" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="strike" aria-label="Barré" aria-pressed="false"><icon name="strikethrough" size="sm" /></button>
+                <span class="toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="toolbar__btn" data-cmd="bullet" aria-label="Liste à puces" aria-pressed="false"><icon name="list" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="ordered" aria-label="Liste numérotée" aria-pressed="false"><icon name="list-ordered" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="quote" aria-label="Citation" aria-pressed="false"><icon name="text-quote" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="table" aria-label="Insérer un tableau"><icon name="table" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="image" aria-label="Insérer une image"><icon name="image-plus" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="link" aria-label="Lien" aria-pressed="false"><icon name="link" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="hr" aria-label="Séparateur"><icon name="minus" size="sm" /></button>
+                <span class="toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="toolbar__btn" data-cmd="callout-info" aria-label="Encadré Information" aria-pressed="false"><icon name="info" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="callout-warning" aria-label="Encadré Attention" aria-pressed="false"><icon name="triangle-alert" size="sm" /></button>
+                <button type="button" class="toolbar__btn" data-cmd="callout-danger" aria-label="Encadré Danger" aria-pressed="false"><icon name="octagon-alert" size="sm" /></button>
+            </div>
+            <input type="file" id="image-input" accept="image/png,image/jpeg,image/webp" hidden />
+
+            <section class="editor-section" id="section-cartouche">
+                <div class="editor-section__head"><span class="doc-section__num">1.</span><h2 class="section-title">Cartouche</h2></div>
+                <div class="cartouche">
+                    <div class="cartouche__cell cartouche__cell--wide"><span class="cartouche__label">Titre</span><span class="cartouche__value">@d.Title</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Codification</span><span class="cartouche__value mono">@d.Code</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Type</span><span class="cartouche__value">@d.DocumentType!.Name</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Département</span><span class="cartouche__value">@d.Department!.Name</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Version</span><span class="cartouche__value">v@(v.Number)</span></div>
+                </div>
+                <p class="text-xs text-muted mt-2">Rédacteur, vérificateur, approbateur et dates sont complétés automatiquement par le circuit. <a href="/documents/@d.Id/proprietes">Modifier les propriétés</a></p>
+            </section>
+
+            @if (Model.SourceFileId is { } fileId)
+            {
+                <div class="callout">
+                    <icon name="paperclip" />
+                    <div class="grow">
+                        <p class="callout__title">Document source importé : @Model.SourceFileName</p>
+                        <p class="text-sm">Le fichier fait foi. Les sections ci-dessous sont facultatives (résumé, consignes clés).</p>
+                    </div>
+                    <a class="btn btn--secondary btn--sm" href="/fichiers/@fileId" target="_blank" rel="noopener"><icon name="eye" size="sm" /> Ouvrir</a>
+                </div>
+            }
+
+            @foreach (var s in Model.Sections)
+            {
+                <section class="editor-section" id="section-@s.Key" aria-labelledby="title-@s.Key">
+                    <div class="editor-section__head">
+                        <span class="doc-section__num">@(number++).</span>
+                        <h2 class="section-title" id="title-@s.Key">@s.Title</h2>
+                        @if (s.Required && Model.SourceFileId is null)
+                        {
+                            <span class="badge badge--plain">Obligatoire</span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(s.Guidance))
+                    {
+                        <p class="editor-section__guide">@s.Guidance</p>
+                    }
+                    <template id="content-@s.Key">@Html.Raw(s.Html)</template>
+                    <div data-section="@s.Key" data-label="@s.Title" data-placeholder="@(s.Guidance ?? "Rédigez cette section…")"></div>
+                </section>
+            }
+
+            <section class="editor-section card stack" id="section-changes">
+                <div class="editor-section__head"><span class="doc-section__num">@(number).</span><h2 class="section-title">Nature des changements</h2>
+                    @if (Model.RequiresChangeSummary) { <span class="badge badge--plain">Obligatoire</span> }
+                </div>
+                <label class="visually-hidden" for="change-summary">Nature des changements</label>
+                <textarea class="textarea" id="change-summary" maxlength="2000"
+                          placeholder="@(Model.RequiresChangeSummary ? "Ce qui change par rapport à la version en vigueur (obligatoire pour soumettre)." : "Facultatif pour une création : « Création du document » sera indiqué.")">@Model.ChangeSummary</textarea>
+                <p class="text-xs text-muted">Elle alimente l'historique des révisions (section 11) et les e-mails de publication.</p>
+            </section>
+        </main>
+    </div>
+
+    <footer class="editor-footer">
+        <a class="btn btn--secondary" href="/documents/@d.Id">Fermer</a>
+        <form id="submit-form" method="post" asp-action="Submit" asp-route-id="@d.Id">
+            <button type="submit" class="btn btn--primary"><icon name="send" /> Soumettre pour validation</button>
+        </form>
+    </footer>
+</div>
+
+@section Scripts {
+    <script src="~/lib/tiptap/editor.bundle.js" asp-append-version="true"></script>
+    <script src="~/js/documents.js" asp-append-version="true"></script>
+}

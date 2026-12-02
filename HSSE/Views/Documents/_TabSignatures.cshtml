@@ -1,0 +1,108 @@
+@model DocumentDetailViewModel
+@{
+    var c = Model.Campaign;
+}
+@if (c is null)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='new EmptyStateModel("signature", "Aucune campagne de lecture",
+            "À la publication, chaque personne concernée reçoit le document à lire et à signer, avec une échéance.", Compact: true)' />
+    </div>
+}
+else
+{
+    var overdue = c.IsOverdue(Model.Now);
+    <div class="stack">
+        <div class="grid-3">
+            <div class="card kpi">
+                <span class="kpi__label"><span class="kpi__icon"><icon name="signature" size="sm" /></span>Taux de signature</span>
+                <span class="kpi__value">@c.Rate %</span>
+                <div class="progress progress--success"><div class="progress__track"><div class="progress__bar" style="width: @c.Rate%"></div></div></div>
+            </div>
+            <div class="card kpi">
+                <span class="kpi__label"><span class="kpi__icon"><icon name="users" size="sm" /></span>Signataires</span>
+                <span class="kpi__value">@c.Signed / @c.Total</span>
+                <span class="text-sm text-muted">Version @c.VersionNumber</span>
+            </div>
+            <div class="card kpi @(overdue ? "kpi--danger" : "")">
+                <span class="kpi__label"><span class="kpi__icon"><icon name="calendar-clock" size="sm" /></span>Échéance</span>
+                <span class="kpi__value">@DakarTime.ShortDay(c.DueAt)</span>
+                <span class="text-sm @(overdue ? "text-danger" : "text-muted")">
+                    @(c.Status == CampaignStatus.Closed ? "Campagne clôturée" : overdue ? $"Échue {DakarTime.Relative(c.DueAt, Model.Now)}" : DakarTime.Relative(c.DueAt, Model.Now))
+                </span>
+            </div>
+        </div>
+
+        @if (c.MyStatus is { } mine)
+        {
+            <div class="callout @(mine == SignatureStatus.Signed ? "callout--success" : "callout--warning")">
+                <icon name="@(mine == SignatureStatus.Signed ? "circle-check" : "pen-line")" />
+                <div>
+                    <p class="callout__title">@(mine == SignatureStatus.Signed ? "Vous avez signé cette version" : "Vous devez lire et signer cette version")</p>
+                    <p class="text-sm">@(mine == SignatureStatus.Signed ? $"Signé le {DakarTime.DateTimeText(c.MySignedAt!.Value)}." : $"Échéance : {DakarTime.LongDate(c.DueAt)}.")</p>
+                </div>
+                <a class="btn @(mine == SignatureStatus.Signed ? "btn--secondary" : "btn--primary") btn--sm" href="/documents/@Model.Document.Id/lire">
+                    @(mine == SignatureStatus.Signed ? "Voir ma preuve" : "Lire et signer")
+                </a>
+            </div>
+        }
+
+        @if (Model.CanSeeSignatures)
+        {
+            @if (c.Status == CampaignStatus.Active && c.Signed < c.Total)
+            {
+                <form class="cluster end" method="post" action="/documents/@Model.Document.Id/relancer">
+                    @Html.AntiForgeryToken()
+                    <span class="text-sm text-muted">@(c.Total - c.Signed) personne(s) n'ont pas encore signé.</span>
+                    <button type="submit" class="btn btn--secondary btn--sm"><icon name="bell-ring" size="sm" /> Relancer les retardataires</button>
+                </form>
+            }
+            <div class="table-wrap table-wrap--cards">
+                <table class="table table--cards">
+                    <thead><tr><th scope="col">Personne</th><th scope="col">Département</th><th scope="col">Statut</th><th scope="col">Date</th><th scope="col">Preuve</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in c.Rows)
+                        {
+                            <tr>
+                                <td data-label=""><span class="cluster cluster-sm nowrap"><avatar name="@row.Name" size="sm" /> @row.Name</span></td>
+                                <td data-label="Département">@(row.Department ?? "—")</td>
+                                <td data-label="Statut">
+                                    @if (row.Status == SignatureStatus.Signed)
+                                    {
+                                        <span class="badge badge--published">Signé</span>
+                                    }
+                                    else if (overdue || row.Escalated)
+                                    {
+                                        <span class="badge badge--danger">En retard@(row.Escalated ? " · escaladé" : "")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--sign">À signer@(row.ReminderCount > 0 ? $" · {row.ReminderCount} rappel{(row.ReminderCount > 1 ? "s" : "")}" : "")</span>
+                                    }
+                                </td>
+                                <td data-label="Date">@(row.SignedAt is { } at ? DakarTime.DateTimeText(at) : "—")</td>
+                                <td data-label="Preuve">
+                                    @if (row.Status == SignatureStatus.Signed)
+                                    {
+                                        <span class="cluster cluster-sm nowrap text-sm">
+                                            <icon name="@(row.HashMatches ? "shield-check" : "shield-alert")" size="sm" class="@(row.HashMatches ? "text-success" : "text-danger")" />
+                                            @(row.Method == SignatureMethod.Pin ? "Code PIN" : "Mot de passe") · @(row.HashMatches ? "empreinte conforme" : "empreinte différente")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-sm text-muted">La liste nominative des signataires est réservée à l'encadrement et au propriétaire du document.</p>
+        }
+    </div>
+}

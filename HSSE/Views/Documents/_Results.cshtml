@@ -1,0 +1,108 @@
+@model LibraryViewModel
+@{
+    var q = Model.Query;
+    string Url(int? page = null, string? statut = null, string? tri = null, string? vue = null)
+    {
+        var values = q.RouteValues(page, statut);
+        if (tri is not null) values["tri"] = tri == "recent" ? null : tri;
+        if (vue is not null) values["vue"] = vue == "liste" ? null : vue;
+        var query = string.Join("&", values.Where(v => !string.IsNullOrEmpty(v.Value) && v.Value != "tous")
+            .Select(v => $"{v.Key}={Uri.EscapeDataString(v.Value!)}"));
+        return "/documents" + (query.Length > 0 ? "?" + query : "");
+    }
+    var active = q.Statut ?? "tous";
+    var grid = q.Vue == "grille";
+}
+<div class="stack">
+    <div class="cluster between">
+        <div class="chips" role="group" aria-label="Filtrer par statut">
+            @foreach (var chip in Model.StatusChips)
+            {
+                <a class="chip" href="@Url(statut: chip.Key)" hx-get="@Url(statut: chip.Key)" hx-target="#results" hx-push-url="true"
+                   aria-pressed="@(chip.Key == active ? "true" : "false")">
+                    @chip.Label <span class="chip__count num">(@chip.Count)</span>
+                </a>
+            }
+        </div>
+        <div class="cluster cluster-sm">
+            <label class="visually-hidden" for="library-sort">Trier</label>
+            <select class="select select--pill" id="library-sort" name="tri"
+                    hx-get="/documents" hx-target="#results" hx-push-url="true" hx-include=".library-toolbar">
+                <option value="recent" selected="@(q.Tri == "recent")">Plus récents</option>
+                <option value="titre" selected="@(q.Tri == "titre")">Titre A → Z</option>
+                <option value="code" selected="@(q.Tri == "code")">Codification</option>
+                <option value="expiration" selected="@(q.Tri == "expiration")">Expiration proche</option>
+            </select>
+            <div class="segmented" role="group" aria-label="Affichage">
+                <a class="segmented__item" href="@Url(vue: "liste")" hx-get="@Url(vue: "liste")" hx-target="#results" hx-push-url="true"
+                   aria-pressed="@(!grid ? "true" : "false")" aria-label="Liste"><icon name="list" size="sm" /></a>
+                <a class="segmented__item" href="@Url(vue: "grille")" hx-get="@Url(vue: "grille")" hx-target="#results" hx-push-url="true"
+                   aria-pressed="@(grid ? "true" : "false")" aria-label="Grille"><icon name="layout-grid" size="sm" /></a>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card">
+            @if (q.HasFilters)
+            {
+                <partial name="_EmptyState" model='new EmptyStateModel("file-search", "Aucun document ne correspond",
+                    "Essayez un autre mot-clé ou retirez un filtre.", ActionLabel: "Effacer les filtres", ActionUrl: "/documents")' />
+            }
+            else
+            {
+                <partial name="_EmptyState" model='new EmptyStateModel("files", "La bibliothèque est vide",
+                    "Les documents publiés et ceux auxquels vous participez apparaîtront ici.",
+                    ActionLabel: Model.CanCreate ? "Créer un document" : null, ActionUrl: Model.CanCreate ? "/documents/nouveau" : null)' />
+            }
+        </div>
+    }
+    else if (grid)
+    {
+        <div class="doc-cards">
+            @foreach (var d in Model.Items)
+            {
+                <a class="card card--interactive doc-card @d.DepartmentTone" href="/documents/@d.Id">
+                    <div class="cluster between nowrap">
+                        <span class="folder__icon"><icon name="@d.TypeIcon" /></span>
+                        <partial name="_DocBadges" model="(d, Model.Now)" />
+                    </div>
+                    <div>
+                        <p class="mono text-muted">@d.Code</p>
+                        <h2 class="card__title">@d.Title</h2>
+                    </div>
+                    <div class="doc-card__foot text-sm text-muted">
+                        <span>@d.DepartmentName · @d.TypeName</span>
+                        <span>@DakarTime.Relative(d.UpdatedAt)</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="doc-rows">
+            @foreach (var d in Model.Items)
+            {
+                <a class="doc-row @d.DepartmentTone" href="/documents/@d.Id">
+                    <span class="folder__icon"><icon name="@d.TypeIcon" /></span>
+                    <div class="grow">
+                        <div class="doc-row__title">@d.Title</div>
+                        <div class="doc-row__meta">
+                            <span class="mono">@d.Code</span>
+                            <span>@d.TypeName</span>
+                            <span>@d.DepartmentName</span>
+                            <span>Mis à jour @DakarTime.Relative(d.UpdatedAt)</span>
+                        </div>
+                    </div>
+                    <div class="doc-row__side">
+                        <partial name="_DocBadges" model="(d, Model.Now)" />
+                    </div>
+                </a>
+            }
+        </div>
+    }
+
+    <partial name="_Pager" model='new PagerModel(Model.Paging, p => Url(page: p), "results", "documents")' />
+</div>

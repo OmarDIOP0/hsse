@@ -1,0 +1,42 @@
+@model IReadOnlyList<TemplateCard>
+@{
+    ViewData["Title"] = "Nouveau document";
+    ViewData["Parent"] = "Documents";
+    ViewData["ParentUrl"] = "/documents";
+}
+<header class="page-header">
+    <div class="stack stack-sm">
+        <ol class="hstepper" aria-label="Étapes de création">
+            <li class="hstepper__item hstepper__item--current" aria-current="step"><span class="hstepper__num">1</span><span class="hstepper__label">Modèle</span></li>
+            <li class="hstepper__item"><span class="hstepper__num">2</span><span class="hstepper__label">Métadonnées</span></li>
+            <li class="hstepper__item"><span class="hstepper__num">3</span><span class="hstepper__label">Rédaction</span></li>
+        </ol>
+        <h1 class="page-title mt-4">Choisir un modèle</h1>
+        <p class="page-subtitle">Chaque modèle suit la procédure de maîtrise documentaire : cartouche, sections obligatoires et historique des révisions.</p>
+    </div>
+</header>
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='new EmptyStateModel("layers", "Aucun modèle disponible", "Le gestionnaire documentaire doit activer au moins un modèle.", Compact: true)' />
+    </div>
+}
+else
+{
+    <div class="template-grid">
+        @foreach (var t in Model)
+        {
+            <a class="card card--interactive template-card" href="/documents/nouveau/@t.Id">
+                <span class="badge badge--outline badge--plain template-card__badge mono">@t.TypeCode</span>
+                <span class="tile-icon"><icon name="@t.Icon" /></span>
+                <div>
+                    <h2 class="card__title">@t.TypeName</h2>
+                    <p class="text-sm text-muted">@t.Description</p>
+                </div>
+                <div class="template-card__paper" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <p class="text-xs text-muted">@t.SectionCount sections · validité par défaut @t.ValidityMonths mois</p>
+            </a>
+        }
+    </div>
+}

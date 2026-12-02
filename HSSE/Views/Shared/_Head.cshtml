@@ -1,0 +1,34 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var title = ViewData["Title"] as string;
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>@(string.IsNullOrEmpty(title) ? "DP World DocuFlow" : $"{title} · DocuFlow")</title>
+<meta name="description" content="DP World DocuFlow — maîtrise des informations documentées du Terminal à conteneurs de Dakar (HSSE)." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#3e3c90" />
+<meta name="color-scheme" content="light dark" />
+<meta name="csrf-token" content="@csrf" />
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}' />
+<link rel="icon" href="~/favicon.ico" />
+<link rel="preload" href="~/fonts/plus-jakarta-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="~/fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/base.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/utilities.css" asp-append-version="true" />
+@* Thème appliqué avant le premier rendu (pas de flash blanc en mode sombre). *@
+<script nonce="@Context.CspNonce()">
+    (function () {
+        var r = document.documentElement, p = r.dataset.themePref;
+        try { p = p || localStorage.getItem("df-theme"); if (r.dataset.themePref) localStorage.setItem("df-theme", p); } catch (e) { }
+        p = p || "auto";
+        r.dataset.themePref = p;
+        r.dataset.theme = (p === "dark" || (p === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches)) ? "dark" : "light";
+    })();
+</script>
+<script src="~/lib/htmx/htmx.min.js" asp-append-version="true" defer></script>
+<script src="~/js/app.js" asp-append-version="true" defer></script>
+<script src="~/lib/alpine/alpine-csp.min.js" asp-append-version="true" defer></script>

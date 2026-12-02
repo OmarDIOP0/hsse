@@ -1,0 +1,50 @@
+@using HSSE.Navigation
+@inject NavigationService Navigation
+@inject HSSE.Services.CurrentUser Me
+@inject HSSE.Services.Reading.ReadingService Reading
+@{
+    var toSign = await Reading.PendingCountAsync();
+    var items = (await Navigation.VisibleAsync()).Where(i => i.BottomNavLabel is not null).ToList();
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    // Le « + » central n'apparaît que s'il propose au moins une action (créer un document pour l'instant).
+    var showFab = Me.CanAuthor;
+    var fabIndex = Math.Min(2, items.Count);
+}
+<nav class="bottom-nav" aria-label="Navigation mobile">
+    @for (var i = 0; i < items.Count; i++)
+    {
+        if (showFab && i == fabIndex)
+        {
+            <span class="bottom-nav__fab">
+                <button type="button" class="fab" data-open-dialog="quick-actions" aria-label="Que voulez-vous faire ?"><icon name="plus" /></button>
+            </span>
+        }
+        var item = items[i];
+        <a class="bottom-nav__link" href="@Url.Action(item.Action, item.Controller)"
+           aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+            <icon name="@(item.Key == "profile" ? "user" : item.Icon)" size="lg" />
+            <span>@item.BottomNavLabel</span>
+            @if (item.Key == "to-sign" && toSign > 0)
+            {
+                <span class="dot-badge num" aria-label="@toSign en attente">@toSign</span>
+            }
+        </a>
+    }
+</nav>
+
+@if (showFab)
+{
+    <dialog id="quick-actions" class="sheet" aria-labelledby="quick-actions-title">
+        <div class="sheet__panel">
+            <span class="sheet__handle" aria-hidden="true"></span>
+            <h2 id="quick-actions-title" class="sheet__title">Que voulez-vous faire ?</h2>
+            <div class="sheet__options">
+                <a class="sheet__option" href="/documents/nouveau">
+                    <span class="tile-icon"><icon name="file-text" /></span>
+                    <span><span class="sheet__option-title">Nouveau document</span><span class="sheet__option-text">À partir d'un modèle standardisé</span></span>
+                </a>
+            </div>
+            <button type="button" class="btn btn--secondary btn--block mt-4" data-close-dialog>Annuler</button>
+        </div>
+    </dialog>
+}

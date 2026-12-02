@@ -1,0 +1,30 @@
+@model (DocumentListItem Doc, DateTime Now)
+@{
+    var d = Model.Doc;
+}
+<div class="cluster cluster-sm end">
+    @if (d.IsPublished)
+    {
+        <span class="badge badge--published">Publié · v@(d.CurrentVersionNumber)</span>
+        @if (d.HasRevisionInProgress)
+        {
+            <span class="badge @Labels.StatusBadge(d.LatestVersionStatus)">v@(d.LatestVersionNumber) · @Labels.Status(d.LatestVersionStatus)</span>
+        }
+        @if (d.IsExpired(Model.Now))
+        {
+            <span class="badge badge--danger">Expiré</span>
+        }
+        else if (d.ExpiresSoon(Model.Now))
+        {
+            <span class="badge badge--sign">Expire @DakarTime.Relative(d.ExpiresAt!.Value, Model.Now)</span>
+        }
+    }
+    else
+    {
+        <span class="badge @Labels.StatusBadge(d.Status)">@Labels.Status(d.Status)@(d.LatestVersionNumber > 1 ? $" · v{d.LatestVersionNumber}" : "")</span>
+    }
+    @if (d.Classification != Classification.Internal)
+    {
+        <span class="badge badge--outline badge--plain"><icon name="lock" size="sm" /> @Labels.Classification(d.Classification)</span>
+    }
+</div>

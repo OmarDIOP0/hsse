@@ -1,0 +1,16 @@
+@model NotificationRow
+<a class="notif @Model.Tone @(Model.IsUnread ? "notif--unread" : "")" href="/notifications/@Model.Id/ouvrir">
+    <span class="notif__icon"><icon name="@Model.Icon" size="sm" /></span>
+    <span class="notif__body">
+        <span class="notif__title">@Model.Title</span>
+        @if (!string.IsNullOrEmpty(Model.Body))
+        {
+            <span class="notif__text">@Model.Body</span>
+        }
+        <span class="notif__time">@DakarTime.Relative(Model.CreatedAt)</span>
+    </span>
+    @if (Model.IsUnread)
+    {
+        <span class="notif__dot" aria-label="Non lue"></span>
+    }
+</a>

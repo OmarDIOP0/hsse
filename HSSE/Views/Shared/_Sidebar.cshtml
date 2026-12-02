@@ -1,0 +1,56 @@
+@using System.Security.Claims
+@using HSSE.Navigation
+@inject NavigationService Navigation
+@inject HSSE.Services.Reading.ReadingService Reading
+@{
+    var toSign = await Reading.PendingCountAsync();
+    var items = await Navigation.VisibleAsync();
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var fullName = User.Get(AppClaims.FullName);
+    var role = Roles.Primary(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+}
+<aside class="sidebar" aria-label="Navigation principale">
+    <div class="sidebar__brand">
+        <partial name="_Brand" />
+    </div>
+
+    <nav class="sidebar__section" aria-label="Menu">
+        <span class="sidebar__heading eyebrow">Menu</span>
+        @foreach (var item in items.Where(i => i.Area == NavArea.Main))
+        {
+            <a class="nav-link" href="@Url.Action(item.Action, item.Controller)"
+               aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+                <icon name="@item.Icon" />
+                <span>@item.Label</span>
+                @if (item.Key == "to-sign" && toSign > 0)
+                {
+                    <span class="nav-link__count num" aria-label="@toSign en attente">@toSign</span>
+                }
+            </a>
+        }
+    </nav>
+
+    <div class="sidebar__footer">
+        @foreach (var item in items.Where(i => i.Area == NavArea.Footer))
+        {
+            <a class="nav-link" href="@Url.Action(item.Action, item.Controller)"
+               aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+                <icon name="@item.Icon" />
+                <span>@item.Label</span>
+            </a>
+        }
+        <form method="post" asp-controller="Account" asp-action="Logout">
+            <button type="submit" class="nav-link w-full">
+                <icon name="log-out" />
+                <span>Déconnexion</span>
+            </button>
+        </form>
+        <div class="user-card">
+            <avatar name="@fullName" />
+            <div class="grow">
+                <div class="user-card__name truncate">@fullName</div>
+                <div class="user-card__role truncate">@(role is null ? "Employé" : Roles.Label(role))</div>
+            </div>
+        </div>
+    </div>
+</aside>

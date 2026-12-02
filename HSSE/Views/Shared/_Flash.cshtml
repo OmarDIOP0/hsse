@@ -1,0 +1,12 @@
+@{
+    var toast = TempData["Toast"] as string;
+    var error = TempData["ToastError"] as string;
+}
+@if (!string.IsNullOrEmpty(toast))
+{
+    <div data-flash="@toast" hidden></div>
+}
+@if (!string.IsNullOrEmpty(error))
+{
+    <div data-flash="@error" data-flash-tone="danger" hidden></div>
+}

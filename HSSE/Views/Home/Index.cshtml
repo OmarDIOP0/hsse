@@ -1,0 +1,153 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Accueil";
+}
+<header class="page-header">
+    <div class="greeting">
+        <avatar name="@User.Get(AppClaims.FullName)" size="lg" class="mobile-only" />
+        <div>
+            <p class="eyebrow">@Model.TodayLabel</p>
+            <h1 class="page-title">@Model.Greeting @Model.FirstName</h1>
+            <p class="page-subtitle">@Model.Subtitle</p>
+        </div>
+    </div>
+</header>
+
+<div class="stack stack-lg">
+    <section aria-labelledby="to-sign-title" class="stack">
+        <div class="cluster between">
+            <h2 id="to-sign-title" class="section-title">À lire et signer</h2>
+            @if (Model.ToSign.Count > 0)
+            {
+                <a class="badge badge--sign" href="/a-signer">@Model.ToSign.Count en attente</a>
+            }
+        </div>
+        @if (Model.ToSign.Count == 0)
+        {
+            <div class="card">
+                <partial name="_EmptyState" model='new EmptyStateModel("check-check", "Rien à signer pour le moment",
+                    "Les documents publiés qui vous concernent apparaîtront ici, avec leur échéance de lecture.", "success", true)' />
+            </div>
+        }
+        else
+        {
+            <div class="carousel" role="list">
+                @foreach (var s in Model.ToSign)
+                {
+                    var late = s.DueAt < Model.Now;
+                    <article class="card-dark" role="listitem">
+                        <div class="card-dark__meta">
+                            <span class="badge badge--on-dark badge--plain">@s.TypeCode · v@(s.VersionNumber)</span>
+                            <span>@(late ? "En retard" : "Échéance " + DakarTime.ShortDay(s.DueAt))</span>
+                        </div>
+                        <h3 class="card-dark__title">@s.Title</h3>
+                        <div class="progress progress--on-dark">
+                            <div class="progress__row" style="color:#ffffffb3"><span>Signé par l'équipe</span><strong style="color:#fff">@s.Rate %</strong></div>
+                            <div class="progress__track"><div class="progress__bar" style="width: @s.Rate%"></div></div>
+                        </div>
+                        <div class="card-dark__footer">
+                            <span class="text-sm">@s.Department</span>
+                            <a class="btn btn--light btn--sm" href="/documents/@s.DocumentId/lire">Ouvrir</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="layout-aside">
+        <div class="stack stack-lg">
+            @if (Model.Recent.Count > 0)
+            {
+                <section aria-labelledby="recent-title" class="stack">
+                    <h2 id="recent-title" class="section-title">Récents</h2>
+                    <div class="card">
+                        <ul class="list">
+                            @foreach (var r in Model.Recent)
+                            {
+                                <li class="list__item">
+                                    <a class="list__link" href="/documents/@r.DocumentId">
+                                        <span class="tile-icon"><icon name="@r.Icon" /></span>
+                                        <span class="list__main">
+                                            <span class="list__title">@r.Title</span>
+                                            <span class="list__meta"><span class="mono">@r.Code</span> · consulté @DakarTime.Relative(r.ViewedAt, Model.Now)</span>
+                                        </span>
+                                        <icon name="chevron-right" size="sm" />
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            }
+
+            <section aria-labelledby="folders-title" class="stack">
+                <div class="cluster between">
+                    <h2 id="folders-title" class="section-title">Mes dossiers</h2>
+                    <a class="text-sm" href="/documents">Toute la bibliothèque</a>
+                </div>
+                <div class="grid-auto" style="--min: 220px">
+                    @foreach (var folder in Model.Folders)
+                    {
+                        <a class="card card--interactive folder @folder.Tone" href="/documents?dept=@folder.Code&statut=en-vigueur">
+                            <div class="folder__head">
+                                <span class="folder__icon"><icon name="@folder.Icon" /></span>
+                                <div class="grow">
+                                    <h3 class="folder__name">@folder.Name</h3>
+                                    <p class="folder__count">
+                                        @(folder.DocumentCount switch { 0 => "Aucun document publié", 1 => "1 document en vigueur", var n => $"{n} documents en vigueur" })
+                                    </p>
+                                </div>
+                            </div>
+                            @if (folder.DocumentCount > 0)
+                            {
+                                <div class="progress progress--success">
+                                    <div class="progress__row"><span>Signatures</span><strong>@folder.SignatureRate %</strong></div>
+                                    <div class="progress__track"><div class="progress__bar" style="width: @folder.SignatureRate%"></div></div>
+                                </div>
+                            }
+                        </a>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <aside class="stack" aria-labelledby="tasks-title">
+            <div class="cluster between">
+                <h2 id="tasks-title" class="section-title">Mes tâches</h2>
+                @if (Model.Tasks.Count > 0)
+                {
+                    <span class="badge badge--review">@Model.Tasks.Count</span>
+                }
+            </div>
+            <div class="card">
+                @if (Model.Tasks.Count == 0)
+                {
+                    <partial name="_EmptyState" model='new EmptyStateModel("list-checks", "Rien en attente",
+                        "Documents à valider, à réviser ou en retard : tout apparaîtra ici dès qu’une action vous attend.", Compact: true)' />
+                }
+                else
+                {
+                    <ul class="list">
+                        @foreach (var t in Model.Tasks)
+                        {
+                            <li class="list__item">
+                                <a class="list__link" href="@t.Url">
+                                    <span class="tile-icon"><icon name="@t.Icon" /></span>
+                                    <span class="list__main">
+                                        <span class="list__title">@t.Title</span>
+                                        <span class="list__meta">@t.Label</span>
+                                        @if (t.Due is not null)
+                                        {
+                                            <span class="badge badge--@t.Tone mt-1">@t.Due</span>
+                                        }
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </aside>
+    </div>
+</div>

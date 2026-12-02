@@ -1,0 +1,32 @@
+@{
+    var themePref = User.Get(AppClaims.Theme);
+}
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-theme-pref="@themePref" data-sprite="@Url.Content("~/icons/sprite.svg")">
+<head>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="app-shell">
+        <partial name="_Sidebar" />
+        <div class="app-main">
+            <partial name="_Topbar" />
+            <main id="main" class="page" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <partial name="_BottomNav" />
+    <partial name="_CommandPalette" />
+
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <div id="net-status" class="net-status" role="status" hidden>
+        <icon name="wifi-off" size="sm" /> Hors ligne
+    </div>
+    <partial name="_Flash" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

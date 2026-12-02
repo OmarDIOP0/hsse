@@ -1,0 +1,4 @@
+@model int
+@* Rafraîchie toutes les 60 s par htmx (remplace son propre élément). *@
+<span id="bell-count" class="dot-badge num" hx-get="/notifications/compteur" hx-trigger="every 60s" hx-swap="outerHTML"
+      hidden="@(Model == 0)" aria-live="polite">@(Model > 99 ? "99+" : Model.ToString())</span>

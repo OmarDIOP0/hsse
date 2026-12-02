@@ -1,0 +1,120 @@
+/* DP World DocuFlow — design tokens.
+   Aucune couleur en dur dans les vues ou les composants : tout passe par ces variables. */
+
+:root {
+  color-scheme: light;
+
+  /* Marque */
+  --brand-700: #221f6e;
+  --brand-600: #2d2890;   /* primaire foncé, hover, élément actif */
+  --brand-500: #3e3c90;   /* PRIMAIRE : boutons, liens, FAB, focus */
+  --brand-100: #dcdcf8;
+  --brand-50:  #ececff;   /* fonds teintés, chips actives, sélection */
+  --brand-overlay: #1e134380;
+  --brand-text: var(--brand-500);   /* liens et textes de marque (éclairci en sombre) */
+  --on-brand: #ffffff;
+
+  /* Neutres */
+  --ink-900: #1c1825;     /* texte principal */
+  --ink-800: #303030;     /* titres secondaires */
+  --ink-500: #6e6e72;     /* texte secondaire, labels (AA sur --surface-1 et --surface-0) */
+  --ink-400: #8d8d94;     /* placeholders, icônes inactives (jamais pour du texte utile) */
+  --line-300: #d1d5db;    /* bordures de champs */
+  --line-200: #d5d5dd;    /* séparateurs, bordures de cartes */
+  --line-100: #ebebef;
+  --surface-0: #ffffff;   /* cartes */
+  --surface-1: #f7f7f7;   /* fond d'application */
+  --surface-2: #efeff3;   /* chips, boutons secondaires */
+  --surface-3: #e6e6ec;   /* survol des surfaces secondaires */
+  --surface-glass: #f5f3f5d9;
+  --surface-dark: #1c1825;      /* cartes sombres « À lire et signer » */
+  --surface-dark-2: #2d2890;
+  --black: #000000;
+  --black-65: #000000a6;
+  --shadow-color: #0f0f1933;
+
+  /* États */
+  --danger-600: #c00000;  /* texte rouge sur fond clair (AA) */
+  --danger-500: #e70000;  /* erreurs, retard SLA, suppression */
+  --danger-400: #f03434;  /* pastilles de notification */
+  --danger-50:  #e7000014;
+  --success-700: #166534;
+  --success-500: #16a34a;
+  --success-50:  #16a34a1a;
+  --warning-700: #92400e;
+  --warning-500: #d97706;
+  --warning-50:  #d977061f;
+  --info-700: var(--brand-600);
+  --info-50: var(--brand-50);
+  --white-6: #ffffff0f;
+  --white-3: #ffffff08;
+  --white-70: #ffffffb3;
+
+  /* Typographie */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+  --text-display: 40px;
+  --leading: 1.55;
+  --tracking-tight: -0.02em;
+
+  /* Rayons, ombres, espacements */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px var(--shadow-color);
+  --shadow-md: 0 8px 24px -8px var(--shadow-color);
+  --shadow-lg: 0 24px 48px -12px var(--shadow-color);
+  --shadow-brand: 0 10px 24px -8px #3e3c9080;
+  --ring: 0 0 0 3px var(--brand-50), 0 0 0 4px var(--brand-500);
+  --space: 4px; /* échelle 4/8/12/16/24/32/48/64 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-12: 48px; --s-16: 64px;
+
+  /* Mouvement */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --duration: 200ms;
+
+  /* Mise en page */
+  --sidebar-width: 272px;
+  --topbar-height: 72px;
+  --bottom-nav-height: 68px;
+  --page-max: 1280px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-1: #0f0d14;
+  --surface-0: #1c1825;
+  --surface-2: #26212f;
+  --surface-3: #312b3c;
+  --surface-glass: #1c1825d1;
+  --surface-dark: #26212f;
+  --ink-900: #ffffff;
+  --ink-800: #ececff;
+  --ink-500: #a7a7b3;
+  --ink-400: #7d7d89;
+  --line-100: #ffffff0d;
+  --line-200: #ffffff14;
+  --line-300: #ffffff1f;
+  --brand-50: #2d289033;
+  --brand-100: #2d289066;
+  --brand-text: #b4b2ff;
+  --shadow-color: #00000080;
+  --danger-600: #ff7a7a;
+  --danger-50: #e7000026;
+  --success-700: #6ee7a0;
+  --success-50: #16a34a26;
+  --warning-700: #fbbf63;
+  --warning-50: #d9770626;
+  --info-700: #b4b2ff;
+  --ring: 0 0 0 3px #2d289066, 0 0 0 4px #8a87ff;
+}

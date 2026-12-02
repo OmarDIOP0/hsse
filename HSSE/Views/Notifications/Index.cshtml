@@ -1,0 +1,43 @@
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Notifications</h1>
+        <p class="page-subtitle">Validations, publications, rappels et alertes qui vous concernent.</p>
+    </div>
+    @if (Model.UnreadCount > 0)
+    {
+        <form method="post" action="/notifications/tout-lire">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn--secondary"><icon name="check-check" /> Tout marquer comme lu</button>
+        </form>
+    }
+</header>
+
+<div class="stack">
+    <div class="chips" role="group" aria-label="Filtrer">
+        <a class="chip" href="/notifications" aria-pressed="@(!Model.UnreadOnly ? "true" : "false")">Toutes <span class="chip__count num">(@Model.TotalCount)</span></a>
+        <a class="chip" href="/notifications?filtre=non-lues" aria-pressed="@(Model.UnreadOnly ? "true" : "false")">Non lues <span class="chip__count num">(@Model.UnreadCount)</span></a>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card">
+            <partial name="_EmptyState" model='Model.UnreadOnly
+                ? new EmptyStateModel("check-check", "Tout est lu", "Aucune notification en attente.", "success", true)
+                : new EmptyStateModel("bell", "Aucune notification", "Validations, publications, rappels de signature et alertes d’expiration apparaîtront ici.", Compact: true)' />
+        </div>
+    }
+    else
+    {
+        <div class="card card--flush notif-list notif-list--page">
+            @foreach (var n in Model.Items)
+            {
+                <partial name="_NotificationItem" model="n" />
+            }
+        </div>
+        <partial name="_Pager" model='new PagerModel(Model.Paging, p => $"/notifications?page={p}{(Model.UnreadOnly ? "&filtre=non-lues" : "")}", null, "notifications")' />
+    }
+</div>

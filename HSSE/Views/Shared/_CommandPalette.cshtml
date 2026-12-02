@@ -1,0 +1,52 @@
+@using System.Text.Json
+@using HSSE.Navigation
+@inject NavigationService Navigation
+@inject HSSE.Services.CurrentUser Me
+@{
+    var entries = (await Navigation.VisibleAsync())
+        .Select(i => new PaletteEntry(i.Label, "Pages", i.Icon, Url.Action(i.Action, i.Controller), i.Keywords))
+        .Concat(Me.CanAuthor
+            ? new[] { new PaletteEntry("Nouveau document", "Actions", "file-plus", "/documents/nouveau", "créer rédiger modèle") }
+            : Array.Empty<PaletteEntry>())
+        .Concat([
+            new PaletteEntry("Thème clair", "Préférences", "sun", null, "apparence lumineux", "theme", "light"),
+            new PaletteEntry("Thème sombre", "Préférences", "moon", null, "apparence nuit", "theme", "dark"),
+            new PaletteEntry("Thème automatique (système)", "Préférences", "monitor", null, "apparence auto", "theme", "auto"),
+        ])
+        .ToList();
+    var json = JsonSerializer.Serialize(entries, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    var sprite = Url.Content("~/icons/sprite.svg");
+}
+<div x-data="palette">
+    <dialog class="palette" x-ref="dialog" aria-label="Recherche et commandes">
+        <div class="palette__panel">
+            <div class="palette__search">
+                <icon name="search" />
+                <input class="palette__input" type="text" x-ref="input" x-model="query" @@input="onInput()" @@keydown="onKey($event)"
+                       placeholder="Rechercher un document, une page, une action…" aria-label="Rechercher"
+                       role="combobox" aria-expanded="true" aria-controls="palette-results" autocomplete="off" />
+                <button type="button" class="kbd" @@click="close()">Échap</button>
+            </div>
+            <ul class="palette__results" id="palette-results" role="listbox" x-ref="list">
+                <template x-for="(item, index) in results" :key="item.group + item.label">
+                    <li class="palette__item" role="option" :class="{ 'is-active': isActive(index) }" :aria-selected="isActive(index)"
+                        @@click="go(item)" @@mousemove="hover(index)">
+                        <svg class="icon" aria-hidden="true"><use :href="'@sprite#' + item.icon"></use></svg>
+                        <span x-text="item.label"></span>
+                        <span class="palette__hint" x-text="item.group"></span>
+                    </li>
+                </template>
+                <li x-show="empty" class="empty empty--compact">
+                    <span class="empty__title">Aucun résultat</span>
+                    <span class="empty__text">Essayez un autre mot-clé.</span>
+                </li>
+            </ul>
+            <div class="palette__footer" aria-hidden="true">
+                <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> naviguer</span>
+                <span><kbd class="kbd">Entrée</kbd> ouvrir</span>
+                <span><kbd class="kbd">Échap</kbd> fermer</span>
+            </div>
+        </div>
+    </dialog>
+</div>
+<script type="application/json" id="palette-data">@Html.Raw(json)</script>

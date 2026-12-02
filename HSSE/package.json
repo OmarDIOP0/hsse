@@ -1,0 +1,21 @@
+{
+  "name": "docuflow-front",
+  "private": true,
+  "description": "Librairies front de DP World DocuFlow, copiées dans wwwroot/lib par scripts/vendor.mjs (aucun CDN).",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "devDependencies": {
+    "@alpinejs/csp": "^3",
+    "@fontsource/plus-jakarta-sans": "^5",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-image": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/extensions": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "esbuild": "^0.28.2",
+    "htmx.org": "^2",
+    "lucide-static": "^0"
+  }
+}

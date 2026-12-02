@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="HSSE/HSSE.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/HSSE.Tests/HSSE.Tests.csproj" />
+  </Folder>
+</Solution>

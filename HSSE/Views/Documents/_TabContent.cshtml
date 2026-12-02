@@ -1,0 +1,109 @@
+@using HSSE.Services.Documents
+@model DocumentDetailViewModel
+@{
+    var d = Model.Document;
+    var v = Model.Shown;
+}
+@if (v is null)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='new EmptyStateModel("lock", "Pas encore de version publiée",
+            "Ce document est en cours de rédaction ou de validation. Il sera consultable dès sa publication.", Compact: true)' />
+    </div>
+}
+else
+{
+    var isCurrent = v.Id == Model.Current?.Id;
+    @if (!isCurrent && Model.Current is not null)
+    {
+        <div class="callout @(v.Status == DocumentStatus.Obsolete ? "callout--danger" : "") mb-4">
+            <icon name="@(v.Status == DocumentStatus.Obsolete ? "triangle-alert" : "info")" />
+            <div>
+                <p class="callout__title">Vous consultez la v@(v.Number) · @Labels.Status(v.Status)</p>
+                <p class="text-sm">
+                    @(v.Status == DocumentStatus.Obsolete ? "Cette version n'est plus applicable." : "Cette version n'est pas encore applicable.")
+                    <a href="/documents/@d.Id">Voir la version en vigueur (v@(Model.Current.Number))</a>
+                </p>
+            </div>
+        </div>
+    }
+
+    var watermark = Model.Watermark is null ? null : $"background-image:url(\"{DocumentQueries.WatermarkDataUrl(Model.Watermark)}\")";
+    <article class="card reader @(Model.Watermark is null ? "" : "reader--watermark") @(Model.IsObsoleteView ? "reader--obsolete" : "")" style="@watermark">
+        <div class="stack stack-lg">
+            <section class="doc-section" aria-labelledby="sec-cartouche">
+                <h2 id="sec-cartouche" class="doc-section__title"><span class="doc-section__num">1.</span> Cartouche</h2>
+                <div class="cartouche">
+                    <div class="cartouche__cell cartouche__cell--wide"><span class="cartouche__label">Titre</span><span class="cartouche__value">@d.Title</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Codification</span><span class="cartouche__value mono">@d.Code</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Type</span><span class="cartouche__value">@d.DocumentType!.Name</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Département</span><span class="cartouche__value">@d.Department!.Name</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Version</span><span class="cartouche__value">v@(v.Number) · @Labels.Status(v.Status)</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Date d'application</span><span class="cartouche__value">@(v.EffectiveDate is { } e ? DakarTime.LongDate(e) : "À la publication")</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Rédacteur</span><span class="cartouche__value">@(Model.Versions.FirstOrDefault(x => x.Id == v.Id)?.AuthorName ?? "—")</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Vérificateur</span><span class="cartouche__value">@(Model.Versions.FirstOrDefault(x => x.Id == v.Id)?.VerifiedBy ?? "—")</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Approbateur</span><span class="cartouche__value">@(Model.Versions.FirstOrDefault(x => x.Id == v.Id)?.ApprovedBy ?? Model.ApproverName ?? "—")</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Classification</span><span class="cartouche__value">@Labels.Classification(d.Classification)</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Validité</span><span class="cartouche__value">@d.ValidityMonths mois</span></div>
+                    <div class="cartouche__cell"><span class="cartouche__label">Empreinte</span><span class="cartouche__value mono" title="@v.ContentHash">@(v.ContentHash is null ? "Calculée à la soumission" : v.ContentHash[..12] + "…")</span></div>
+                </div>
+            </section>
+
+            @if (v.SourceFileId is { } fileId)
+            {
+                var file = Model.Versions.First(x => x.Id == v.Id);
+                <div class="callout">
+                    <icon name="paperclip" />
+                    <div class="grow">
+                        <p class="callout__title">Document source importé</p>
+                        <p class="text-sm">@file.SourceFileName</p>
+                    </div>
+                    <a class="btn btn--secondary btn--sm" href="/fichiers/@fileId" target="_blank" rel="noopener"><icon name="eye" size="sm" /> Ouvrir</a>
+                    <a class="btn btn--secondary btn--sm" href="/fichiers/@fileId?telecharger=true"><icon name="download" size="sm" /> Télécharger</a>
+                </div>
+            }
+
+            @{ var number = 2; }
+            @foreach (var sec in Model.Sections)
+            {
+                var empty = string.IsNullOrWhiteSpace(sec.Html);
+                if (empty && !sec.Required && v.SourceFileId is not null) { continue; }
+                <section class="doc-section" id="section-@sec.Key" aria-labelledby="sec-@sec.Key">
+                    <h2 id="sec-@sec.Key" class="doc-section__title"><span class="doc-section__num">@(number++).</span> @sec.Title</h2>
+                    @if (empty)
+                    {
+                        <p class="doc-empty">Section non renseignée.</p>
+                    }
+                    else
+                    {
+                        <div class="doc-content">@Html.Raw(sec.Html)</div>
+                    }
+                </section>
+            }
+
+            <section class="doc-section" aria-labelledby="sec-history">
+                <h2 id="sec-history" class="doc-section__title"><span class="doc-section__num">@(number).</span> Historique des révisions</h2>
+                <div class="table-wrap table-wrap--cards">
+                    <table class="table table--cards">
+                        <thead><tr><th scope="col">Version</th><th scope="col">Date</th><th scope="col">Nature des changements</th><th scope="col">Rédacteur</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in Model.Versions.Where(x => x.PublishedAt is not null).OrderByDescending(x => x.Number))
+                            {
+                                <tr>
+                                    <td data-label="">v@(row.Number)</td>
+                                    <td data-label="Date">@DakarTime.LongDate(row.PublishedAt!.Value)</td>
+                                    <td data-label="Nature">@row.ChangeSummary</td>
+                                    <td data-label="Rédacteur">@row.AuthorName</td>
+                                </tr>
+                            }
+                            @if (!Model.Versions.Any(x => x.PublishedAt is not null))
+                            {
+                                <tr><td data-label="" colspan="4" class="text-muted">Aucune version publiée pour l'instant.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </article>
+}

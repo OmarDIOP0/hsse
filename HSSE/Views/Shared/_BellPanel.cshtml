@@ -1,0 +1,28 @@
+@model IReadOnlyList<NotificationRow>
+@if (Model.Count == 0)
+{
+    <div class="empty empty--compact">
+        <span class="empty__art"><icon name="bell" /></span>
+        <p class="empty__title">Aucune notification</p>
+        <p class="empty__text">Validations, publications et rappels apparaîtront ici.</p>
+    </div>
+}
+else
+{
+    <div class="notif-list">
+        @foreach (var n in Model)
+        {
+            <partial name="_NotificationItem" model="n" />
+        }
+    </div>
+}
+<div class="bell__footer">
+    <a class="btn btn--ghost btn--sm" href="/notifications">Tout voir</a>
+    @if (Model.Any(n => n.IsUnread))
+    {
+        <form method="post" action="/notifications/tout-lire">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn--ghost btn--sm"><icon name="check-check" size="sm" /> Tout marquer comme lu</button>
+        </form>
+    }
+</div>

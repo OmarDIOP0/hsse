@@ -1,0 +1,248 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profil et préférences";
+    var themes = new[]
+    {
+        (Value: "light", Label: "Clair", Icon: "sun"),
+        (Value: "dark", Label: "Sombre", Icon: "moon"),
+        (Value: "auto", Label: "Automatique", Icon: "monitor"),
+    };
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Profil</h1>
+        <p class="page-subtitle">Vos informations et vos préférences d'affichage.</p>
+    </div>
+</header>
+
+<div class="layout-aside">
+    <div class="stack stack-lg">
+        <section class="card stack" aria-labelledby="appearance-title">
+            <div>
+                <h2 id="appearance-title" class="card__title">Apparence</h2>
+                <p class="text-sm text-muted">Le mode automatique suit le réglage de votre téléphone ou de votre ordinateur.</p>
+            </div>
+            <form hx-post="/profil/theme" hx-trigger="change" hx-swap="none" data-theme-picker>
+                @Html.AntiForgeryToken()
+                <fieldset class="theme-picker">
+                    <legend class="visually-hidden">Thème</legend>
+                    @foreach (var theme in themes)
+                    {
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="@theme.Value" checked="@(Model.Theme == theme.Value)" />
+                            <span class="theme-option__preview">
+                                <span class="mini-ui @(theme.Value == "dark" ? "mini-ui--dark" : "mini-ui--light")">
+                                    <span class="mini-ui__side"><i class="mini-ui__accent"></i><i></i><i></i></span>
+                                    <span class="mini-ui__main"><i></i><i class="mini-ui__card"></i><i class="mini-ui__card"></i></span>
+                                </span>
+                                @if (theme.Value == "auto")
+                                {
+                                    <span class="mini-ui mini-ui--dark mini-ui--split">
+                                        <span class="mini-ui__side"><i class="mini-ui__accent"></i><i></i><i></i></span>
+                                        <span class="mini-ui__main"><i></i><i class="mini-ui__card"></i><i class="mini-ui__card"></i></span>
+                                    </span>
+                                }
+                            </span>
+                            <span class="theme-option__label"><icon name="@theme.Icon" size="sm" /> @theme.Label</span>
+                        </label>
+                    }
+                </fieldset>
+            </form>
+        </section>
+
+        <section class="card stack" aria-labelledby="notif-title">
+            <div>
+                <h2 id="notif-title" class="card__title">Notifications</h2>
+                <p class="text-sm text-muted">La cloche de DocuFlow est toujours active. Choisissez les canaux supplémentaires.</p>
+            </div>
+            <form hx-post="/profil/notifications" hx-trigger="change" hx-swap="none" class="stack stack-sm">
+                @Html.AntiForgeryToken()
+                <label class="switch">
+                    <span class="switch__text"><span class="switch__title">E-mail</span><span class="switch__hint">Validations à faire, décisions, publications, rappels</span></span>
+                    <input type="checkbox" role="switch" name="email" value="true" checked="@Model.NotifyByEmail" />
+                </label>
+                <label class="switch">
+                    <span class="switch__text"><span class="switch__title">Notifications push</span><span class="switch__hint">Sur ce téléphone, une fois l'application installée</span></span>
+                    <input type="checkbox" role="switch" name="push" value="true" checked="@Model.NotifyByPush" />
+                </label>
+                @* Valeurs par défaut placées APRÈS les cases : le premier « true » coché l'emporte. *@
+                <input type="hidden" name="email" value="false" />
+                <input type="hidden" name="push" value="false" />
+            </form>
+        </section>
+
+        <section class="card stack" id="pin" aria-labelledby="pin-title">
+            <div class="cluster between">
+                <div>
+                    <h2 id="pin-title" class="card__title">Code PIN de signature</h2>
+                    <p class="text-sm text-muted">Pour signer vos lectures rapidement, surtout sur téléphone. Il ne remplace pas votre mot de passe de connexion.</p>
+                </div>
+                <span class="badge @(Model.HasPin ? "badge--published" : "badge--draft")">@(Model.HasPin ? "Défini" : "Non défini")</span>
+            </div>
+            <form method="post" action="/profil/pin" class="stack" autocomplete="off">
+                @Html.AntiForgeryToken()
+                <div class="grid-3">
+                    <div class="field">
+                        <label class="field__label" for="pin-new">@(Model.HasPin ? "Nouveau PIN" : "PIN")</label>
+                        <input class="input" type="password" id="pin-new" name="pin" inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" />
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="pin-confirm">Confirmer le PIN</label>
+                        <input class="input" type="password" id="pin-confirm" name="confirmPin" inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" />
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="pin-password">Mot de passe actuel</label>
+                        <input class="input" type="password" id="pin-password" name="currentPassword" required autocomplete="current-password" />
+                    </div>
+                </div>
+                <p class="text-xs text-muted">4 à 6 chiffres, sans suite ni chiffres identiques (pas de 1234 ni de 0000).</p>
+                <div class="cluster end">
+                    <button type="submit" class="btn btn--primary"><icon name="key-round" /> @(Model.HasPin ? "Changer mon PIN" : "Définir mon PIN")</button>
+                </div>
+            </form>
+        </section>
+
+        @if (Model.DelegableStages.Count > 0)
+        {
+            <section class="card stack" id="delegations" aria-labelledby="deleg-title">
+                <div>
+                    <h2 id="deleg-title" class="card__title">Délégations</h2>
+                    <p class="text-sm text-muted">Absent ? Confiez vos validations à un collègue qui a le même rôle. Ses décisions sont tracées « pour votre compte ».</p>
+                </div>
+
+                @if (Model.Delegations.Count > 0)
+                {
+                    <ul class="list">
+                        @foreach (var d in Model.Delegations)
+                        {
+                            var active = d.IsActive(Model.Now);
+                            <li class="list__item">
+                                <span class="tile-icon"><icon name="@(d.Given ? "user-check" : "users")" /></span>
+                                <span class="list__main">
+                                    <span class="list__title">@(d.Given ? $"À {d.OtherName}" : $"De {d.OtherName}") · @(d.Stage is { } st ? Labels.Stage(st) : "Toutes les étapes")</span>
+                                    <span class="list__meta">Du @DakarTime.LongDate(d.StartsAt) au @DakarTime.LongDate(d.EndsAt.AddDays(-1))@(d.Reason is null ? "" : $" · {d.Reason}")</span>
+                                </span>
+                                @if (d.Revoked)
+                                {
+                                    <span class="badge badge--draft">Révoquée</span>
+                                }
+                                else if (active)
+                                {
+                                    <span class="badge badge--published">En cours</span>
+                                }
+                                else if (d.IsPast(Model.Now))
+                                {
+                                    <span class="badge badge--draft">Terminée</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge--review">Programmée</span>
+                                }
+                                @if (d.Given && !d.IsPast(Model.Now))
+                                {
+                                    <form method="post" action="/profil/delegations/@d.Id/revoquer">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn--ghost btn--sm">Terminer</button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <form method="post" action="/profil/delegations" class="stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2">
+                        <div class="field">
+                            <label class="field__label" for="deleg-stage">Étape</label>
+                            <select class="select" id="deleg-stage" name="stage" required>
+                                @foreach (var stage in Model.DelegableStages)
+                                {
+                                    <option value="@stage">@Labels.Stage(stage)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="deleg-to">Délégué</label>
+                            <select class="select" id="deleg-to" name="toUserId" required>
+                                <option value="">Choisir…</option>
+                                @foreach (var c in Model.DelegationCandidates)
+                                {
+                                    <option value="@c.Id">@c.Name (@string.Join(", ", c.Stages.Select(s => Labels.Stage(s).ToLowerInvariant())))</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="deleg-start">Du</label>
+                            <input class="input" type="date" id="deleg-start" name="start" required value="@DakarTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="deleg-end">Au (inclus)</label>
+                            <input class="input" type="date" id="deleg-end" name="end" required />
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="deleg-reason">Motif (facultatif)</label>
+                        <input class="input" id="deleg-reason" name="reason" maxlength="400" placeholder="Congés, mission, formation…" />
+                    </div>
+                    <div class="cluster end">
+                        <button type="submit" class="btn btn--primary"><icon name="user-check" /> Déléguer</button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        <section class="card stack" aria-labelledby="password-title">
+            <div>
+                <h2 id="password-title" class="card__title">Mot de passe</h2>
+                <p class="text-sm text-muted">Au moins 10 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.</p>
+            </div>
+            <form method="post" asp-controller="Profile" asp-action="ChangePassword" class="stack" novalidate>
+                <div class="field">
+                    <label class="field__label" asp-for="ChangePassword.CurrentPassword"></label>
+                    <input class="input" asp-for="ChangePassword.CurrentPassword" autocomplete="current-password" />
+                    <span class="field__error" asp-validation-for="ChangePassword.CurrentPassword"></span>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label class="field__label" asp-for="ChangePassword.NewPassword"></label>
+                        <input class="input" asp-for="ChangePassword.NewPassword" autocomplete="new-password" />
+                        <span class="field__error" asp-validation-for="ChangePassword.NewPassword"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="ChangePassword.ConfirmPassword"></label>
+                        <input class="input" asp-for="ChangePassword.ConfirmPassword" autocomplete="new-password" />
+                        <span class="field__error" asp-validation-for="ChangePassword.ConfirmPassword"></span>
+                    </div>
+                </div>
+                <div class="cluster end">
+                    <button type="submit" class="btn btn--primary"><icon name="key-round" /> Modifier le mot de passe</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <aside class="card stack">
+        <div class="cluster nowrap">
+            <avatar name="@Model.FullName" size="xl" />
+            <div class="grow">
+                <h2 class="section-title">@Model.FullName</h2>
+                <p class="text-sm text-muted">@(Model.JobFunction ?? "Fonction non renseignée")</p>
+            </div>
+        </div>
+        <div class="cluster cluster-sm">
+            @foreach (var role in Model.Roles)
+            {
+                <span class="badge badge--review badge--plain">@role</span>
+            }
+        </div>
+        <hr class="divider" />
+        <dl class="stack stack-sm">
+            <div class="cluster between"><dt class="label">Matricule</dt><dd class="text-strong num">@Model.EmployeeNumber</dd></div>
+            <div class="cluster between"><dt class="label">E-mail</dt><dd class="truncate">@(Model.Email ?? "—")</dd></div>
+            <div class="cluster between"><dt class="label">Département</dt><dd>@(Model.Department ?? "—")</dd></div>
+            <div class="cluster between"><dt class="label">Supérieur hiérarchique</dt><dd>@(Model.Manager ?? "—")</dd></div>
+        </dl>
+        <p class="text-xs text-muted">Une information est inexacte ? Le Super-admin la corrige depuis l'administration des utilisateurs.</p>
+    </aside>
+</div>

@@ -1,0 +1,161 @@
+@using HSSE.Services.Documents
+@model ReadViewModel
+@{
+    var c = Model.Context;
+    var d = c.Document;
+    var v = c.Version;
+    var sig = c.Signature;
+    ViewData["Title"] = $"Lire et signer · {d.Title}";
+    ViewData["Parent"] = "À signer";
+    ViewData["ParentUrl"] = "/a-signer";
+    var number = 2;
+    var watermark = Model.Watermark is null ? null : $"background-image:url(\"{DocumentQueries.WatermarkDataUrl(Model.Watermark)}\")";
+}
+@if (!Model.IsSigned)
+{
+    <div class="read-progress" aria-hidden="true"><div class="read-progress__bar" id="read-bar"></div></div>
+}
+
+<header class="doc-header">
+    <div class="cluster cluster-sm">
+        <span class="doc-header__code">@d.Code</span>
+        <span class="badge badge--published">Publié · v@(v.Number)</span>
+        @if (Model.IsSigned)
+        {
+            <span class="badge badge--published"><icon name="check" size="sm" /> Signé</span>
+        }
+        else if (Model.IsOverdue)
+        {
+            <span class="badge badge--danger">Échéance dépassée</span>
+        }
+        else
+        {
+            <span class="badge badge--sign">À signer avant le @DakarTime.ShortDay(c.Campaign.DueAt)</span>
+        }
+    </div>
+    <h1 class="doc-header__title">@d.Title</h1>
+    <div class="doc-meta">
+        <span><icon name="@d.DocumentType!.Icon" size="sm" /> @d.DocumentType.Name</span>
+        <span><icon name="building-2" size="sm" /> @d.Department!.Name</span>
+        @if (v.EffectiveDate is { } effective)
+        {
+            <span><icon name="calendar" size="sm" /> Applicable depuis le @DakarTime.LongDate(effective)</span>
+        }
+        <a href="/documents/@d.Id"><icon name="arrow-up-right" size="sm" /> Fiche du document</a>
+    </div>
+</header>
+
+@if (Model.IsSigned)
+{
+    <div class="callout callout--success mb-4">
+        <icon name="circle-check" />
+        <div class="stack stack-sm">
+            <p class="callout__title">Vous avez signé cette version le @DakarTime.DateTimeText(sig.SignedAt!.Value)</p>
+            <p class="text-sm">
+                Confirmation par @(sig.Method == SignatureMethod.Pin ? "code PIN" : "mot de passe") · lecture de @(sig.ReadSeconds / 60) min @(sig.ReadSeconds % 60) s
+                · empreinte <span class="mono" title="@sig.VersionHash">@sig.VersionHash?[..16]…</span>
+            </p>
+            <p class="text-sm cluster cluster-sm">
+                <icon name="@(Model.SealValid ? "shield-check" : "shield-alert")" size="sm" class="@(Model.SealValid ? "text-success" : "text-danger")" />
+                @(Model.SealValid ? "Preuve scellée intacte : elle correspond exactement à la version lue." : "Le sceau de la preuve ne correspond plus : signalez-le au contrôle documentaire.")
+            </p>
+        </div>
+    </div>
+}
+else if (!c.HasPin)
+{
+    <div class="callout mb-4">
+        <icon name="key-round" />
+        <div class="grow">
+            <p class="callout__title">Astuce : signez plus vite avec un code PIN</p>
+            <p class="text-sm">Vous confirmerez avec votre mot de passe cette fois-ci. Définissez un PIN à 4–6 chiffres dans votre profil.</p>
+        </div>
+        <a class="btn btn--secondary btn--sm" href="/profil#pin">Définir mon PIN</a>
+    </div>
+}
+
+<article class="card reader stack stack-lg @(Model.Watermark is null ? "" : "reader--watermark")" style="@watermark" id="reader"
+         data-min-seconds="@c.MinSeconds" data-elapsed="@Model.ElapsedSeconds" data-signed="@(Model.IsSigned ? "true" : "false")">
+    @if (v.SourceFileId is { } fileId)
+    {
+        <div class="callout">
+            <icon name="paperclip" />
+            <div class="grow"><p class="callout__title">Document source</p><p class="text-sm">Le fichier fait foi : ouvrez-le et lisez-le en entier.</p></div>
+            <a class="btn btn--secondary btn--sm" href="/fichiers/@fileId" target="_blank" rel="noopener"><icon name="eye" size="sm" /> Ouvrir</a>
+        </div>
+    }
+    @foreach (var sec in Model.Sections)
+    {
+        if (string.IsNullOrWhiteSpace(sec.Html)) { number++; continue; }
+        <section class="doc-section">
+            <h2 class="doc-section__title"><span class="doc-section__num">@(number++).</span> @sec.Title</h2>
+            <div class="doc-content">@Html.Raw(sec.Html)</div>
+        </section>
+    }
+    <div id="read-end" class="read-end">
+        <icon name="check-check" /> Fin du document
+    </div>
+</article>
+
+@if (!Model.IsSigned)
+{
+    <div class="read-bar" id="signer">
+        <span class="read-bar__status" id="read-status" role="status" aria-live="polite">Lisez le document jusqu'à la fin…</span>
+        <button type="button" class="btn btn--primary" id="open-sign" data-open-dialog="sign-sheet" disabled>
+            <icon name="signature" /> Signer
+        </button>
+    </div>
+
+    <dialog id="sign-sheet" class="sheet" aria-labelledby="sign-title">
+        <form class="sheet__panel stack" method="post" action="/documents/@d.Id/signer" id="sign-form">
+            @Html.AntiForgeryToken()
+            <span class="sheet__handle" aria-hidden="true"></span>
+            <h2 id="sign-title" class="sheet__title">Signer la lecture</h2>
+            <p class="text-sm text-muted">« @d.Title », version @v.Number. Votre signature, sa date, votre appareil et l'empreinte de cette version sont conservés comme preuve.</p>
+
+            <input type="hidden" name="ScrolledToEnd" id="scrolled-to-end" value="false" />
+
+            <label class="check">
+                <input type="checkbox" name="Acknowledged" value="true" required />
+                <span class="text-strong">J'ai lu et compris ce document et je m'engage à l'appliquer.</span>
+            </label>
+
+            <fieldset class="stack stack-sm">
+                <legend class="field__label mb-2">Confirmez votre identité</legend>
+                <div class="segmented" role="radiogroup" aria-label="Mode de confirmation">
+                    @if (c.HasPin)
+                    {
+                        <label class="segmented__item segmented__item--radio"><input type="radio" name="Method" value="pin" checked /> Code PIN</label>
+                    }
+                    <label class="segmented__item segmented__item--radio"><input type="radio" name="Method" value="password" checked="@(!c.HasPin)" /> Mot de passe</label>
+                </div>
+                <label class="visually-hidden" for="sign-secret">Code PIN ou mot de passe</label>
+                <input class="input" type="password" id="sign-secret" name="Secret" required autocomplete="current-password"
+                       inputmode="@(c.HasPin ? "numeric" : "text")" placeholder="@(c.HasPin ? "Votre code PIN" : "Votre mot de passe")" />
+            </fieldset>
+
+            <details class="demo-accounts">
+                <summary><icon name="pen-line" size="sm" /> Ajouter une signature manuscrite (facultatif) <icon name="chevron-down" size="sm" /></summary>
+                <div x-data="signaturePad" style="padding: 0 12px 12px">
+                    <div class="signature-pad">
+                        <canvas x-ref="canvas" aria-label="Zone de signature"></canvas>
+                        <span class="signature-pad__line"></span>
+                        <span class="signature-pad__hint" x-show="empty">Signez avec le doigt ou la souris</span>
+                        <button type="button" class="btn btn--ghost btn--sm signature-pad__clear" @@click="clear()">Effacer</button>
+                    </div>
+                    <input type="hidden" x-ref="output" name="SignatureImage" />
+                </div>
+            </details>
+
+            <div class="cluster end">
+                <button type="button" class="btn btn--secondary" data-close-dialog>Annuler</button>
+                <button type="submit" class="btn btn--primary"><icon name="signature" /> Signer</button>
+            </div>
+            <p class="text-xs text-muted">Signature électronique simple. Sa valeur juridique dépend du niveau exigé par DP World et la réglementation ; un prestataire de signature qualifiée pourra être ajouté.</p>
+        </form>
+    </dialog>
+}
+
+@section Scripts {
+    <script src="~/js/documents.js" asp-append-version="true"></script>
+}

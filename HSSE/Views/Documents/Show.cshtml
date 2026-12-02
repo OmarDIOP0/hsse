@@ -1,0 +1,193 @@
+@model DocumentDetailViewModel
+@{
+    var d = Model.Document;
+    ViewData["Title"] = d.Title;
+    ViewData["Parent"] = "Documents";
+    ViewData["ParentUrl"] = "/documents";
+    var current = Model.Current;
+    var working = Model.Working;
+    var expired = current is not null && d.ExpiresAt < Model.Now && d.Status != DocumentStatus.Archived;
+    var expiresSoon = current is not null && !expired && d.ExpiresAt < Model.Now.AddDays(30);
+}
+<header class="doc-header">
+    <div class="cluster cluster-sm">
+        <span class="doc-header__code">@d.Code</span>
+        @if (current is not null && d.Status != DocumentStatus.Archived)
+        {
+            <span class="badge badge--published">Publié · v@(current.Number)</span>
+        }
+        @if (working is not null && (current is null || working.Number > current.Number))
+        {
+            <span class="badge @Labels.StatusBadge(working.Status)">v@(working.Number) · @Labels.Status(working.Status)</span>
+        }
+        else if (current is null || d.Status is DocumentStatus.Archived or DocumentStatus.Rejected)
+        {
+            <span class="badge @Labels.StatusBadge(d.Status)">@Labels.Status(d.Status)</span>
+        }
+        <span class="badge badge--outline badge--plain">
+            @if (d.Classification != Classification.Internal) { <icon name="lock" size="sm" /> }
+            @Labels.Classification(d.Classification)
+        </span>
+        @if (expired)
+        {
+            <span class="badge badge--danger">Expiré — à réviser</span>
+        }
+        else if (expiresSoon)
+        {
+            <span class="badge badge--sign">Expire @DakarTime.Relative(d.ExpiresAt!.Value, Model.Now)</span>
+        }
+    </div>
+    <h1 class="doc-header__title">@d.Title</h1>
+    <div class="doc-meta">
+        <span><icon name="@d.DocumentType!.Icon" size="sm" /> @d.DocumentType.Name</span>
+        <span><icon name="building-2" size="sm" /> @d.Department!.Name</span>
+        <span><icon name="user" size="sm" /> @Model.OwnerName</span>
+        @if (current?.EffectiveDate is { } effective)
+        {
+            <span><icon name="calendar" size="sm" /> Applicable depuis le @DakarTime.LongDate(effective)</span>
+        }
+    </div>
+    <div class="doc-header__actions">
+        @if (Model.PendingDecision is not null)
+        {
+            <a class="btn btn--primary" href="/documents/@d.Id/validation"><icon name="list-checks" /> Traiter : @Model.PendingDecision.ToLowerInvariant()</a>
+        }
+        @if (Model.Campaign is { MyStatus: SignatureStatus.Pending, Status: CampaignStatus.Active })
+        {
+            <a class="btn btn--primary" href="/documents/@d.Id/lire"><icon name="signature" /> Lire et signer</a>
+        }
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn--primary" href="/documents/@d.Id/editer"><icon name="pen-line" /> Rédiger v@(working!.Number)</a>
+        }
+        @if (Model.CanRevise)
+        {
+            <form method="post" asp-action="Revise" asp-route-id="@d.Id">
+                <button type="submit" class="btn btn--primary"><icon name="file-plus" /> Nouvelle révision</button>
+            </form>
+        }
+        @if (Model.CanEdit || (Model.CanArchive && d.Status != DocumentStatus.Archived))
+        {
+            <a class="btn btn--secondary" href="/documents/@d.Id/proprietes"><icon name="sliders-horizontal" /> Propriétés</a>
+        }
+        @if (Model.Versions.Count > 1)
+        {
+            <a class="btn btn--secondary" href="/documents/@d.Id/comparer"><icon name="git-compare" /> Comparer</a>
+        }
+        @if (Model.CanArchive)
+        {
+            <button type="button" class="btn btn--danger-soft" data-open-dialog="archive-dialog"><icon name="archive" /> Archiver</button>
+        }
+    </div>
+</header>
+
+@if (working is not null && current is not null && working.Number > current.Number && Model.Shown?.Number == current.Number)
+{
+    <div class="callout mb-4">
+        <icon name="git-branch" />
+        <div>
+            <p class="callout__title">Révision v@(working.Number) en cours · @Labels.Status(working.Status)</p>
+            <p class="text-sm">La version v@(current.Number) reste applicable jusqu'à la publication. <a href="/documents/@d.Id?version=@working.Number">Voir la révision</a></p>
+        </div>
+    </div>
+}
+@if (d.Status == DocumentStatus.Archived)
+{
+    <div class="callout callout--warning mb-4">
+        <icon name="archive" />
+        <div>
+            <p class="callout__title">Document archivé</p>
+            <p class="text-sm">Il n'est plus applicable. Il reste consultable pour l'historique et les audits.</p>
+        </div>
+    </div>
+}
+
+<div class="layout-aside">
+    <div id="tab-region" class="tab-region">
+        <partial name="_Tabs" model="Model" />
+    </div>
+
+    <aside class="stack">
+        <div class="card">
+            <dl class="side-facts">
+                <dt>Approbateur final</dt>
+                <dd>@(Model.ApproverName ?? "Tout approbateur")</dd>
+                <dt>Réviseur HSSE</dt>
+                <dd>@(Model.HsseReviewerName ?? "Tout réviseur HSSE")</dd>
+                <dt>Validité</dt>
+                <dd>
+                    @d.ValidityMonths mois
+                    @if (d.ExpiresAt is { } expires)
+                    {
+                        <span class="text-muted text-sm"> · jusqu'au @DakarTime.LongDate(expires)</span>
+                    }
+                </dd>
+                @if (d.NextReviewAt is { } review)
+                {
+                    <dt>Prochaine révision</dt>
+                    <dd>@DakarTime.LongDate(review)</dd>
+                }
+                <dt>Personnes concernées</dt>
+                <dd>
+                    @if (Model.AudienceLabels.Count == 0)
+                    {
+                        <span class="text-muted">Non précisé</span>
+                    }
+                    else
+                    {
+                        <span class="cluster cluster-sm mt-1">
+                            @foreach (var label in Model.AudienceLabels)
+                            {
+                                <span class="badge badge--plain">@label</span>
+                            }
+                        </span>
+                    }
+                </dd>
+                @if (!string.IsNullOrWhiteSpace(d.Keywords))
+                {
+                    <dt>Mots-clés</dt>
+                    <dd class="cluster cluster-sm mt-1">
+                        @foreach (var k in d.Keywords.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <a class="badge badge--review badge--plain" href="/documents?q=@Uri.EscapeDataString(k)"><icon name="tag" size="sm" /> @k</a>
+                        }
+                    </dd>
+                }
+            </dl>
+        </div>
+        @if (Model.Links.Count > 0)
+        {
+            <div class="card">
+                <h2 class="card__title mb-2">Documents liés</h2>
+                <ul class="list">
+                    @foreach (var (code, title, id) in Model.Links)
+                    {
+                        <li class="list__item">
+                            <a class="list__link" href="/documents/@id">
+                                <span class="list__main"><span class="list__title">@title</span><span class="list__meta mono">@code</span></span>
+                                <icon name="chevron-right" size="sm" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </aside>
+</div>
+
+@if (Model.CanArchive)
+{
+    <dialog id="archive-dialog" class="modal" aria-labelledby="archive-title">
+        <form class="modal__panel" method="post" asp-action="Archive" asp-route-id="@d.Id">
+            <div class="modal__header">
+                <h2 id="archive-title" class="modal__title">Archiver ce document ?</h2>
+                <button type="button" class="icon-btn" data-close-dialog aria-label="Fermer"><icon name="x" /></button>
+            </div>
+            <p>« @d.Title » ne sera plus applicable. Les campagnes de lecture en cours seront clôturées. L'historique, les signatures et les évidences restent consultables.</p>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--secondary" data-close-dialog>Annuler</button>
+                <button type="submit" class="btn btn--danger"><icon name="archive" /> Archiver</button>
+            </div>
+        </form>
+    </dialog>
+}

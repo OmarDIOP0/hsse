@@ -1,0 +1,15 @@
+@* Éditeur plein écran : pas de barre latérale ni de navigation basse. *@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-theme-pref="@User.Get(AppClaims.Theme)" data-sprite="@Url.Content("~/icons/sprite.svg")">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    @RenderBody()
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <div id="net-status" class="net-status" role="status" hidden><icon name="wifi-off" size="sm" /> Hors ligne</div>
+    <partial name="_Flash" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

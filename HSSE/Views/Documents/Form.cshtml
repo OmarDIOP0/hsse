@@ -1,0 +1,225 @@
+@model DocumentFormViewModel
+@{
+    var f = Model.Form;
+    var edit = Model.IsEdit;
+    ViewData["Title"] = edit ? "Propriétés" : "Nouveau document";
+    ViewData["Parent"] = "Documents";
+    ViewData["ParentUrl"] = "/documents";
+    var action = edit ? $"/documents/{Model.DocumentId}/proprietes" : $"/documents/nouveau/{f.TemplateId}";
+    var departmentName = Model.Departments.FirstOrDefault(d => d.Value == f.DepartmentId.ToString())?.Label ?? "";
+}
+<header class="page-header">
+    <div class="stack stack-sm">
+        @if (!edit)
+        {
+            <ol class="hstepper" aria-label="Étapes de création">
+                <li class="hstepper__item hstepper__item--done"><span class="hstepper__num"><icon name="check" size="sm" /></span><span class="hstepper__label"><a href="/documents/nouveau">Modèle</a></span></li>
+                <li class="hstepper__item hstepper__item--current" aria-current="step"><span class="hstepper__num">2</span><span class="hstepper__label">Métadonnées</span></li>
+                <li class="hstepper__item"><span class="hstepper__num">3</span><span class="hstepper__label">Rédaction</span></li>
+            </ol>
+        }
+        <h1 class="page-title mt-4">@(edit ? "Propriétés du document" : Model.Template.TypeName)</h1>
+        <p class="page-subtitle">@(edit ? Model.Code : "Renseignez le cartouche ; la codification est attribuée automatiquement.")</p>
+    </div>
+</header>
+
+<form method="post" action="@action" enctype="multipart/form-data" class="layout-aside" novalidate
+      x-data="docForm" data-template-id="@f.TemplateId" data-type="@Model.Template.TypeName" data-author="@Model.AuthorName"
+      data-code="@Model.Code" data-edit="@(edit ? "true" : "false")">
+    @Html.AntiForgeryToken()
+    <div class="stack stack-lg">
+        <div asp-validation-summary="ModelOnly" class="callout callout--danger" role="alert"></div>
+
+        <section class="card stack" aria-labelledby="ident-title">
+            <h2 id="ident-title" class="card__title">Identification</h2>
+            <div class="field">
+                <label class="field__label" asp-for="Form.Title">Titre</label>
+                <input class="input" asp-for="Form.Title" x-model="title" placeholder="Ex. Procédure de levage des conteneurs hors gabarit" />
+                <span class="field__error" asp-validation-for="Form.Title"></span>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label class="field__label" for="DepartmentId">Département propriétaire</label>
+                    @if (edit)
+                    {
+                        <input class="input" value="@departmentName" disabled />
+                        <span class="field__hint">Fixé à la création (il entre dans la codification).</span>
+                    }
+                    else
+                    {
+                        <select class="select" id="DepartmentId" name="Form.DepartmentId" x-model="department" @@change="refreshCode()" data-val="true" data-val-range="Choisissez le département propriétaire." data-val-required="Choisissez le département propriétaire.">
+                            <option value="">Choisir…</option>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.Value" selected="@(d.Value == f.DepartmentId.ToString())">@d.Label</option>
+                            }
+                        </select>
+                        <span class="field__error" asp-validation-for="Form.DepartmentId"></span>
+                    }
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.ValidityMonths">Durée de validité (mois)</label>
+                    <input class="input" asp-for="Form.ValidityMonths" type="number" min="1" max="120" x-model="validity" />
+                    <span class="field__error" asp-validation-for="Form.ValidityMonths"></span>
+                </div>
+            </div>
+            <fieldset class="field">
+                <legend class="field__label mb-2">Classification</legend>
+                <div class="mode-picker" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))">
+                    @foreach (var c in Enum.GetValues<Classification>())
+                    {
+                        <label class="mode-option">
+                            <input type="radio" name="Form.Classification" value="@c" checked="@(f.Classification == c)" x-model="classification" />
+                            <icon name="@(c == Classification.Internal ? "globe" : "lock")" />
+                            <span>
+                                <span class="text-strong" style="display:block">@Labels.Classification(c)</span>
+                                <span class="text-xs text-muted">@(c switch { Classification.Internal => "Tout le personnel", Classification.Restricted => "Département + personnes ciblées", _ => "Personnes ciblées uniquement" })</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+            <div class="field">
+                <label class="field__label" asp-for="Form.Keywords">Mots-clés</label>
+                <input class="input" asp-for="Form.Keywords" placeholder="Séparés par des virgules : levage, portique, EPI" />
+                <span class="field__hint">Ils améliorent la recherche dans la bibliothèque.</span>
+            </div>
+        </section>
+
+        <section class="card stack" aria-labelledby="audience-title">
+            <div>
+                <h2 id="audience-title" class="card__title">Personnes concernées</h2>
+                <p class="text-sm text-muted">Elles recevront le document à lire et signer à sa publication.</p>
+            </div>
+            <fieldset>
+                <legend class="field__label mb-2">Départements</legend>
+                <div class="check-grid">
+                    @foreach (var d in Model.Departments)
+                    {
+                        <label class="check-pill"><input type="checkbox" name="Form.AudienceDepartmentIds" value="@d.Value" checked="@f.AudienceDepartmentIds.Contains(int.Parse(d.Value))" /> @d.Label</label>
+                    }
+                </div>
+            </fieldset>
+            <details class="demo-accounts" @(f.AudienceFunctionIds.Count > 0 ? "open" : null)>
+                <summary><icon name="users" size="sm" /> Fonctions / postes (@Model.Functions.Count) <icon name="chevron-down" size="sm" /></summary>
+                <div class="check-grid" style="padding: 0 12px 12px">
+                    @foreach (var fn in Model.Functions)
+                    {
+                        <label class="check-pill"><input type="checkbox" name="Form.AudienceFunctionIds" value="@fn.Value" checked="@f.AudienceFunctionIds.Contains(int.Parse(fn.Value))" /> @fn.Label</label>
+                    }
+                </div>
+            </details>
+            @if (Model.Lists.Count > 0)
+            {
+                <fieldset>
+                    <legend class="field__label mb-2">Listes de diffusion</legend>
+                    <div class="check-grid">
+                        @foreach (var l in Model.Lists)
+                        {
+                            <label class="check-pill"><input type="checkbox" name="Form.AudienceListIds" value="@l.Value" checked="@f.AudienceListIds.Contains(int.Parse(l.Value))" /> @l.Label</label>
+                        }
+                    </div>
+                </fieldset>
+            }
+        </section>
+
+        <section class="card stack" aria-labelledby="circuit-title">
+            <div>
+                <h2 id="circuit-title" class="card__title">Circuit de validation</h2>
+                <p class="text-sm text-muted">La validation hiérarchique revient à votre supérieur (profil). Désignez la revue HSSE et l'approbation finale.</p>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label class="field__label" for="HsseReviewerId">Réviseur HSSE</label>
+                    <select class="select" id="HsseReviewerId" name="Form.HsseReviewerId">
+                        <option value="">Tout réviseur HSSE</option>
+                        @foreach (var p in Model.HsseReviewers)
+                        {
+                            <option value="@p.Id" selected="@(p.Id == f.HsseReviewerId)">@p.Name@(p.Detail is null ? "" : $" — {p.Detail}")</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="ApproverId">Approbateur final</label>
+                    <select class="select" id="ApproverId" name="Form.ApproverId">
+                        <option value="">Tout approbateur</option>
+                        @foreach (var p in Model.Approvers)
+                        {
+                            <option value="@p.Id" selected="@(p.Id == f.ApproverId)">@p.Name@(p.Detail is null ? "" : $" — {p.Detail}")</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            @if (Model.LinkableDocuments.Count > 0)
+            {
+                <div class="field">
+                    <label class="field__label" for="LinkedDocumentIds">Documents liés</label>
+                    <select class="select" id="LinkedDocumentIds" name="Form.LinkedDocumentIds" multiple size="5" style="background-image:none;padding-right:14px">
+                        @foreach (var l in Model.LinkableDocuments)
+                        {
+                            <option value="@l.Value" selected="@f.LinkedDocumentIds.Contains(int.Parse(l.Value))">@l.Label</option>
+                        }
+                    </select>
+                    <span class="field__hint">Ctrl + clic pour en sélectionner plusieurs.</span>
+                </div>
+            }
+        </section>
+
+        @if (!edit)
+        {
+            <section class="card stack" aria-labelledby="mode-title">
+                <h2 id="mode-title" class="card__title">Contenu</h2>
+                <div class="mode-picker">
+                    <label class="mode-option">
+                        <input type="radio" name="Form.Mode" value="online" checked="@(f.Mode != "import")" x-model="mode" />
+                        <icon name="pen-line" />
+                        <span><span class="text-strong" style="display:block">Rédiger en ligne</span><span class="text-xs text-muted">Éditeur avec les sections du modèle</span></span>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="Form.Mode" value="import" checked="@(f.Mode == "import")" x-model="mode" />
+                        <icon name="file-up" />
+                        <span><span class="text-strong" style="display:block">Importer un fichier</span><span class="text-xs text-muted">PDF ou Word existant (20 Mo max)</span></span>
+                    </label>
+                </div>
+                <div class="field" x-show="isImport" x-cloak>
+                    <label class="field__label" for="SourceFile">Fichier source</label>
+                    <input class="input" type="file" id="SourceFile" name="Form.SourceFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                    <span class="field__error" asp-validation-for="Form.SourceFile"></span>
+                </div>
+            </section>
+        }
+
+        <div class="cluster end">
+            <a class="btn btn--secondary" href="@(edit ? $"/documents/{Model.DocumentId}" : "/documents/nouveau")">@(edit ? "Annuler" : "Retour")</a>
+            <button type="submit" class="btn btn--primary">
+                @if (edit)
+                {
+                    <icon name="check" /> @:Enregistrer
+                }
+                else
+                {
+                    @:Créer et rédiger <icon name="arrow-right" />
+                }
+            </button>
+        </div>
+    </div>
+
+    <aside class="sticky-aside stack">
+        <p class="eyebrow">Aperçu du cartouche</p>
+        <div class="cartouche" style="grid-template-columns: 1fr 1fr" aria-live="polite">
+            <div class="cartouche__cell cartouche__cell--wide"><span class="cartouche__label">Titre</span><span class="cartouche__value" x-text="titleText">@(string.IsNullOrEmpty(f.Title) ? "Titre du document" : f.Title)</span></div>
+            <div class="cartouche__cell" style="grid-column: 1 / -1"><span class="cartouche__label">Codification</span><span class="cartouche__value mono" x-text="code">@(Model.Code ?? "DPW-DKR-…")</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Type</span><span class="cartouche__value">@Model.Template.TypeName</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Version</span><span class="cartouche__value">@(edit ? "—" : "v1 · Brouillon")</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Classification</span><span class="cartouche__value" x-text="classificationText">@Labels.Classification(f.Classification)</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Validité</span><span class="cartouche__value" x-text="validityText">@f.ValidityMonths mois</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Rédacteur</span><span class="cartouche__value">@Model.AuthorName</span></div>
+            <div class="cartouche__cell"><span class="cartouche__label">Application</span><span class="cartouche__value">À la publication</span></div>
+        </div>
+        <p class="text-xs text-muted">Le numéro est réservé à la création : deux documents ne peuvent jamais avoir la même codification.</p>
+    </aside>
+</form>
+
+@section Scripts {
+    <script src="~/js/documents.js" asp-append-version="true"></script>
+}

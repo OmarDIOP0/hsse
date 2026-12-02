@@ -1,0 +1,14 @@
+@* Pages hors espace connecté : connexion, erreurs. *@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-theme-pref="@User.Get(AppClaims.Theme)" data-sprite="@Url.Content("~/icons/sprite.svg")">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+    <main id="main">
+        @RenderBody()
+    </main>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <partial name="_Flash" />
+</body>
+</html>

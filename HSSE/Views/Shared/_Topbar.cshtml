@@ -1,0 +1,89 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject HSSE.Data.AppDbContext Db
+@inject HSSE.Services.CurrentUser Me
+@{
+    var unread = await Db.Notifications.CountAsync(n => n.UserId == Me.Id && n.ReadAt == null);
+    var title = ViewData["Title"] as string ?? "Accueil";
+    var parent = ViewData["Parent"] as string;
+    var parentUrl = ViewData["ParentUrl"] as string;
+    var fullName = User.Get(AppClaims.FullName);
+    var role = Roles.Primary(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+}
+<header class="topbar">
+    <div class="topbar__brand">
+        <a class="brand" href="/" aria-label="DocuFlow, accueil">
+            <partial name="_BrandMark" />
+            <span class="brand__name">DocuFlow</span>
+        </a>
+    </div>
+
+    <nav class="topbar__crumbs" aria-label="Fil d'Ariane">
+        <ol class="crumbs">
+            <li><a href="/">DocuFlow</a></li>
+            @if (!string.IsNullOrEmpty(parent))
+            {
+                <li aria-hidden="true"><icon name="chevron-right" /></li>
+                <li>
+                    @if (parentUrl is null)
+                    {
+                        <span>@parent</span>
+                    }
+                    else
+                    {
+                        <a href="@parentUrl">@parent</a>
+                    }
+                </li>
+            }
+            <li aria-hidden="true"><icon name="chevron-right" /></li>
+            <li><span aria-current="page">@title</span></li>
+        </ol>
+    </nav>
+
+    <div class="topbar__search">
+        <button type="button" class="search-trigger" data-open-palette aria-keyshortcuts="Control+K">
+            <icon name="search" />
+            <span>Rechercher une page, une action…</span>
+            <kbd class="kbd">Ctrl K</kbd>
+        </button>
+    </div>
+
+    <div class="topbar__actions">
+        <button type="button" class="icon-btn mobile-only" data-open-palette aria-label="Rechercher">
+            <icon name="search" />
+        </button>
+        <div class="menu" x-data="menu" @@keydown.escape="close()" @@click.outside="close()">
+            <button type="button" class="icon-btn" @@click="toggle()" :aria-expanded="open" aria-haspopup="true"
+                    aria-label="Notifications@(unread > 0 ? $", {unread} non lues" : "")"
+                    hx-get="/notifications/cloche" hx-target="#bell-panel" hx-trigger="click">
+                <icon name="bell" />
+                <partial name="_BellCount" model="unread" />
+            </button>
+            <div class="menu__panel bell" x-show="open" x-cloak>
+                <div class="bell__head"><strong>Notifications</strong></div>
+                <div id="bell-panel" aria-live="polite">
+                    <div class="stack stack-sm" style="padding: 12px"><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text" style="width:60%"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="menu" x-data="menu" @@keydown.escape="close()" @@click.outside="close()">
+            <button type="button" class="icon-btn" @@click="toggle()" :aria-expanded="open"
+                    aria-haspopup="menu" aria-label="Mon compte">
+                <avatar name="@fullName" size="sm" />
+            </button>
+            <div class="menu__panel" role="menu" x-show="open" x-cloak>
+                <div class="menu__header">
+                    <div class="text-strong">@fullName</div>
+                    <div class="text-sm text-muted">@(role is null ? "Employé" : Roles.Label(role))</div>
+                </div>
+                <div class="menu__sep"></div>
+                <a class="menu__item" role="menuitem" href="/profil"><icon name="user" /> Profil et préférences</a>
+                <form method="post" asp-controller="Account" asp-action="Logout">
+                    <button type="submit" class="menu__item menu__item--danger" role="menuitem">
+                        <icon name="log-out" /> Déconnexion
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

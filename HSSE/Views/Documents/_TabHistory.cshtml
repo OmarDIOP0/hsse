@@ -1,0 +1,40 @@
+@model DocumentDetailViewModel
+@{
+    string Icon(string action) => action switch
+    {
+        AuditActions.DocumentCreated => "file-plus",
+        AuditActions.VersionCreated => "git-branch",
+        AuditActions.WorkflowTransition => "git-compare",
+        AuditActions.Published => "circle-check",
+        AuditActions.Signed => "signature",
+        AuditActions.DocumentViewed => "eye",
+        AuditActions.EvidenceAdded => "camera",
+        AuditActions.DocumentUpdated => "pencil",
+        _ => "clock",
+    };
+}
+@if (Model.History.Count == 0)
+{
+    <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("clock", "Aucun événement", "Création, modifications, validations, publications et signatures sont tracées ici.", Compact: true)' /></div>
+}
+else
+{
+    <div class="card">
+        <ol class="timeline">
+            @foreach (var h in Model.History)
+            {
+                <li class="timeline__item">
+                    <span class="timeline__icon"><icon name="@Icon(h.Action)" size="sm" /></span>
+                    <div>
+                        <p class="timeline__text">@if (h.UserName is not null) { <strong>@h.UserName</strong><text> — </text> }@h.Summary</p>
+                        <p class="timeline__time" title="@DakarTime.DateTimeText(h.At)">@DakarTime.Relative(h.At, Model.Now) · @DakarTime.DateTimeText(h.At)</p>
+                    </div>
+                </li>
+            }
+        </ol>
+        @if (Model.History.Count >= 100)
+        {
+            <p class="text-sm text-muted mt-4">Les 100 derniers événements sont affichés. Le journal complet est consultable dans l'audit.</p>
+        }
+    </div>
+}

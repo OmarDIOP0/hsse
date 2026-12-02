@@ -1,0 +1,83 @@
+@model ToSignViewModel
+@{
+    ViewData["Title"] = "À signer";
+    var pending = Model.Items.Where(i => i.Status == SignatureStatus.Pending).ToList();
+    var signed = Model.Items.Where(i => i.Status == SignatureStatus.Signed).OrderByDescending(i => i.SignedAt).ToList();
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">À signer</h1>
+        <p class="page-subtitle">Documents publiés que vous devez lire et signer, avec leur échéance.</p>
+    </div>
+</header>
+
+<div class="stack stack-lg">
+    <section class="stack" aria-labelledby="pending-title">
+        <div class="cluster between">
+            <h2 id="pending-title" class="section-title">En attente</h2>
+            @if (pending.Count > 0)
+            {
+                <span class="badge badge--sign">@pending.Count</span>
+            }
+        </div>
+        @if (pending.Count == 0)
+        {
+            <div class="card">
+                <partial name="_EmptyState" model='new EmptyStateModel("check-check", "Rien en attente",
+                    "Vous êtes à jour : tous les documents qui vous concernent sont signés.", "success", true)' />
+            </div>
+        }
+        else
+        {
+            <div class="doc-rows">
+                @foreach (var item in pending)
+                {
+                    var late = item.DueAt < Model.Now;
+                    var soon = !late && item.DueAt < Model.Now.AddDays(3);
+                    <a class="doc-row" href="/documents/@item.DocumentId/lire">
+                        <span class="folder__icon"><icon name="@item.TypeIcon" /></span>
+                        <div class="grow">
+                            <div class="doc-row__title">@item.Title</div>
+                            <div class="doc-row__meta">
+                                <span class="mono">@item.Code</span>
+                                <span>v@(item.VersionNumber)</span>
+                                <span>@item.Department</span>
+                                <span>Publié @DakarTime.Relative(item.LaunchedAt, Model.Now)</span>
+                            </div>
+                        </div>
+                        <div class="doc-row__side">
+                            <span class="badge @(late ? "badge--danger" : soon ? "badge--sign" : "badge--review")">
+                                @(late ? $"En retard · {DakarTime.ShortDay(item.DueAt)}" : $"Avant le {DakarTime.ShortDay(item.DueAt)}")
+                            </span>
+                            <span class="btn btn--primary btn--sm"><icon name="signature" size="sm" /> Lire et signer</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    @if (signed.Count > 0)
+    {
+        <section class="stack" aria-labelledby="signed-title">
+            <h2 id="signed-title" class="section-title">Signés ces 90 derniers jours</h2>
+            <div class="card">
+                <ul class="list">
+                    @foreach (var item in signed)
+                    {
+                        <li class="list__item">
+                            <a class="list__link" href="/documents/@item.DocumentId/lire">
+                                <span class="tile-icon"><icon name="circle-check" /></span>
+                                <span class="list__main">
+                                    <span class="list__title">@item.Title</span>
+                                    <span class="list__meta"><span class="mono">@item.Code</span> · v@(item.VersionNumber) · signé le @DakarTime.DateTimeText(item.SignedAt!.Value)</span>
+                                </span>
+                                <icon name="chevron-right" size="sm" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+    }
+</div>

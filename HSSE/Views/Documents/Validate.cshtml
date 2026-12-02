@@ -1,0 +1,191 @@
+@model ValidationViewModel
+@{
+    var d = Model.Document;
+    var v = Model.Version;
+    var step = Model.Step;
+    ViewData["Title"] = Labels.Stage(step.Stage);
+    ViewData["Parent"] = d.Title;
+    ViewData["ParentUrl"] = $"/documents/{d.Id}";
+    var overdue = step.DueAt is { } due && due < Model.Now;
+    var number = 2;
+    var approveLabel = Model.IsFinal ? "Approuver et publier" : "Valider";
+}
+<header class="page-header">
+    <div class="stack stack-sm">
+        <div class="cluster cluster-sm">
+            <span class="doc-header__code">@d.Code</span>
+            <span class="badge badge--review">@Labels.Stage(step.Stage)</span>
+            @if (overdue)
+            {
+                <span class="badge badge--danger">Retard SLA</span>
+            }
+            @if (Model.OnBehalfOfName is not null)
+            {
+                <span class="badge badge--outline badge--plain"><icon name="user-check" size="sm" /> Pour @Model.OnBehalfOfName</span>
+            }
+        </div>
+        <h1 class="doc-header__title">@d.Title</h1>
+        <div class="doc-meta">
+            <span><icon name="file-text" size="sm" /> Version @v.Number</span>
+            <span><icon name="user" size="sm" /> Rédigé par @Model.AuthorName</span>
+            @if (v.SubmittedAt is { } submitted)
+            {
+                <span><icon name="send" size="sm" /> Soumis @DakarTime.Relative(submitted, Model.Now)</span>
+            }
+            @if (step.DueAt is { } dueAt)
+            {
+                <span class="@(overdue ? "text-danger" : "")"><icon name="calendar-clock" size="sm" /> Échéance @DakarTime.ShortDay(dueAt)</span>
+            }
+        </div>
+    </div>
+    <a class="btn btn--secondary mobile-only" href="#decision"><icon name="list-checks" /> Décider</a>
+</header>
+
+<div class="layout-aside validation-layout">
+    <article class="card reader stack stack-lg" aria-label="Contenu soumis">
+        <div class="callout">
+            <icon name="git-branch" />
+            <div class="grow">
+                <p class="callout__title">Nature des changements</p>
+                <p class="text-sm">@(string.IsNullOrWhiteSpace(v.ChangeSummary) ? "Non précisée." : v.ChangeSummary)</p>
+            </div>
+            @if (Model.CurrentVersionNumber is { } current)
+            {
+                <a class="btn btn--secondary btn--sm" href="/documents/@d.Id/comparer?de=@current&a=@v.Number" target="_blank" rel="noopener">
+                    <icon name="git-compare" size="sm" /> Comparer à la v@(current)
+                </a>
+            }
+        </div>
+
+        @if (v.SourceFileId is { } fileId)
+        {
+            <div class="callout">
+                <icon name="paperclip" />
+                <div class="grow"><p class="callout__title">Document source importé</p><p class="text-sm">Le fichier fait foi : ouvrez-le pour le relire.</p></div>
+                <a class="btn btn--secondary btn--sm" href="/fichiers/@fileId" target="_blank" rel="noopener"><icon name="eye" size="sm" /> Ouvrir</a>
+            </div>
+        }
+
+        @foreach (var sec in Model.Sections)
+        {
+            if (string.IsNullOrWhiteSpace(sec.Html) && !sec.Required) { number++; continue; }
+            <section class="doc-section" id="section-@sec.Key">
+                <h2 class="doc-section__title"><span class="doc-section__num">@(number++).</span> @sec.Title</h2>
+                @if (string.IsNullOrWhiteSpace(sec.Html))
+                {
+                    <p class="doc-empty">Section non renseignée.</p>
+                }
+                else
+                {
+                    <div class="doc-content">@Html.Raw(sec.Html)</div>
+                }
+            </section>
+        }
+    </article>
+
+    <aside class="sticky-aside stack" id="decision">
+        <form id="decision-form" class="card stack" method="post" asp-action="Decide" asp-route-id="@d.Id" data-decision-form novalidate>
+            <div>
+                <p class="eyebrow">Votre décision</p>
+                <h2 class="card__title">@Labels.Stage(step.Stage)</h2>
+            </div>
+
+            @if (Model.Error is not null)
+            {
+                <div class="callout callout--danger" role="alert"><icon name="circle-alert" /><p class="text-sm">@Model.Error</p></div>
+            }
+
+            @if (Model.IsHsse && Model.Checklist.Count > 0)
+            {
+                <fieldset class="stack stack-sm">
+                    <legend class="field__label mb-2">Checklist de conformité HSSE</legend>
+                    @foreach (var item in Model.Checklist)
+                    {
+                        <div class="checklist-item">
+                            <label class="check">
+                                <input type="checkbox" name="Checked" value="@item.Id" checked="@item.Checked" data-required="@(item.Required ? "true" : "false")" />
+                                <span>
+                                    <span class="text-strong" style="display:block">@item.Label@(item.Required ? " *" : "")</span>
+                                    @if (item.Description is not null)
+                                    {
+                                        <span class="text-xs text-muted">@item.Description</span>
+                                    }
+                                </span>
+                            </label>
+                            <label class="visually-hidden" for="note-@item.Id">Remarque sur « @item.Label »</label>
+                            <input class="input input--sm" id="note-@item.Id" name="Notes[@item.Id]" value="@item.Note" placeholder="Remarque (facultatif)" maxlength="600" />
+                        </div>
+                    }
+                </fieldset>
+            }
+
+            <div class="field">
+                <label class="field__label" for="decision-comment">Commentaire</label>
+                <textarea class="textarea" id="decision-comment" name="Comment" maxlength="4000"
+                          placeholder="Obligatoire pour demander des modifications ou rejeter. Soyez précis : le rédacteur le verra dans l'éditeur.">@Model.Comment</textarea>
+                <span class="field__error" id="comment-error" hidden>Expliquez votre décision (5 caractères minimum).</span>
+            </div>
+            <div class="field">
+                <label class="field__label" for="decision-section">Section concernée</label>
+                <select class="select" id="decision-section" name="SectionKey">
+                    <option value="">Tout le document</option>
+                    @foreach (var sec in Model.Sections)
+                    {
+                        <option value="@sec.Key" selected="@(Model.SectionKey == sec.Key)">@sec.Title</option>
+                    }
+                </select>
+            </div>
+
+            <div class="stack stack-sm">
+                <button type="submit" class="btn btn--primary btn--block" name="Action" value="Approve" data-approve><icon name="circle-check" /> @approveLabel</button>
+                <button type="submit" class="btn btn--secondary btn--block" name="Action" value="RequestChanges" data-needs-comment><icon name="pen-line" /> Demander des modifications</button>
+                <button type="button" class="btn btn--danger-soft btn--block" data-open-dialog="reject-dialog"><icon name="circle-x" /> Rejeter</button>
+            </div>
+            @if (Model.IsFinal)
+            {
+                <p class="text-xs text-muted">L'approbation publie immédiatement la version, rend la précédente obsolète et prévient les personnes concernées.</p>
+            }
+        </form>
+
+        @if (Model.Remarks.Count > 0)
+        {
+            <div class="card stack">
+                <h2 class="card__title">Remarques précédentes</h2>
+                <ol class="thread">
+                    @foreach (var r in Model.Remarks)
+                    {
+                        <li class="comment">
+                            <avatar name="@r.AuthorName" size="sm" />
+                            <div class="comment__bubble comment__bubble--review">
+                                <div class="comment__head">
+                                    <strong>@r.AuthorName</strong>
+                                    <span class="text-muted">@DakarTime.Relative(r.CreatedAt, Model.Now)@(r.VersionNumber is { } n ? $" · v{n}" : "")</span>
+                                    @if (r.SectionTitle is not null) { <span class="badge badge--plain">@r.SectionTitle</span> }
+                                </div>
+                                <p class="comment__body">@r.Body</p>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            </div>
+        }
+    </aside>
+</div>
+
+<dialog id="reject-dialog" class="modal" aria-labelledby="reject-title">
+    <div class="modal__panel">
+        <div class="modal__header">
+            <h2 id="reject-title" class="modal__title">Rejeter cette version ?</h2>
+            <button type="button" class="icon-btn" data-close-dialog aria-label="Fermer"><icon name="x" /></button>
+        </div>
+        <p>Le circuit s'arrête. @(Model.CurrentVersionNumber is { } c ? $"La version v{c} reste applicable." : "Le document ne sera pas publié.") Le rédacteur pourra repartir d'une nouvelle révision. Votre commentaire est obligatoire.</p>
+        <div class="modal__actions">
+            <button type="button" class="btn btn--secondary" data-close-dialog>Annuler</button>
+            <button type="submit" class="btn btn--danger" form="decision-form" name="Action" value="Reject" data-needs-comment><icon name="circle-x" /> Rejeter</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/documents.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,73 @@
+using System.Security.Claims;
+using HSSE.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
+
+namespace HSSE.Navigation;
+
+public enum NavArea
+{
+    /// <summary>Navigation principale de la barre latérale.</summary>
+    Main,
+
+    /// <summary>Bloc bas de la barre latérale (paramètres…).</summary>
+    Footer,
+}
+
+/// <summary>
+/// Une entrée de navigation. Source unique pour la barre latérale, la barre basse mobile et la palette Ctrl K :
+/// une page n'apparaît dans la navigation que lorsqu'elle existe et que l'utilisateur y a droit.
+/// </summary>
+public sealed record NavItem(
+    string Key,
+    string Label,
+    string Icon,
+    string Controller,
+    string Action,
+    NavArea Area = NavArea.Main,
+    string? Policy = null,
+    string? BottomNavLabel = null,
+    string Keywords = "");
+
+public static class NavigationCatalog
+{
+    public static readonly IReadOnlyList<NavItem> Items =
+    [
+        new("home", "Accueil", "house", "Home", "Index", BottomNavLabel: "Accueil",
+            Keywords: "tableau de bord bonjour tâches"),
+        new("documents", "Documents", "files", "Documents", "Index", BottomNavLabel: "Documents",
+            Keywords: "bibliothèque procédures instructions recherche"),
+        new("to-sign", "À signer", "signature", "Reading", "Index", BottomNavLabel: "À signer",
+            Keywords: "lecture signature lire signer échéance"),
+        new("notifications", "Notifications", "bell", "Notifications", "Index",
+            Keywords: "alertes rappels cloche messages"),
+        new("design-system", "Design system", "layers", "DesignSystem", "Index", Policy: Policies.DesignSystem,
+            Keywords: "composants boutons couleurs"),
+        new("profile", "Paramètres", "settings", "Profile", "Index", NavArea.Footer, BottomNavLabel: "Profil",
+            Keywords: "profil préférences thème sombre clair compte"),
+    ];
+}
+
+/// <summary>Filtre le catalogue selon les droits de l'utilisateur (une fois par requête).</summary>
+public sealed class NavigationService(IAuthorizationService authorization, IHttpContextAccessor http)
+{
+    private IReadOnlyList<NavItem>? _visible;
+
+    public async Task<IReadOnlyList<NavItem>> VisibleAsync()
+    {
+        if (_visible is not null) return _visible;
+
+        var user = http.HttpContext?.User ?? new ClaimsPrincipal();
+        var list = new List<NavItem>();
+        foreach (var item in NavigationCatalog.Items)
+        {
+            if (item.Policy is null || (await authorization.AuthorizeAsync(user, item.Policy)).Succeeded)
+            {
+                list.Add(item);
+            }
+        }
+        return _visible = list;
+    }
+
+    public static bool IsActive(NavItem item, string? controller) =>
+        string.Equals(item.Controller, controller, StringComparison.OrdinalIgnoreCase);
+}

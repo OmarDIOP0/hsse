@@ -1,0 +1,56 @@
+@model DocumentDetailViewModel
+@{
+    var d = Model.Document;
+}
+@if (Model.Versions.Count == 0)
+{
+    <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("history", "Aucune version consultable", "Les versions apparaîtront après la première publication.", Compact: true)' /></div>
+}
+else
+{
+    <div class="stack">
+        @if (Model.Versions.Count > 1)
+        {
+            <div class="cluster end">
+                <a class="btn btn--secondary btn--sm" href="/documents/@d.Id/comparer"><icon name="git-compare" size="sm" /> Comparer deux versions</a>
+            </div>
+        }
+        <ol class="timeline">
+            @foreach (var v in Model.Versions)
+            {
+                var isCurrent = v.Id == Model.Current?.Id;
+                <li class="timeline__item">
+                    <span class="timeline__icon"><icon name="@(isCurrent ? "circle-check" : v.Status == DocumentStatus.Obsolete ? "archive" : "file-text")" size="sm" /></span>
+                    <div class="card stack stack-sm">
+                        <div class="cluster between">
+                            <div class="cluster cluster-sm">
+                                <strong class="text-lg">Version @v.Number</strong>
+                                <span class="badge @Labels.StatusBadge(v.Status)">@(isCurrent ? "En vigueur" : Labels.Status(v.Status))</span>
+                            </div>
+                            <div class="cluster cluster-sm">
+                                <a class="btn btn--ghost btn--sm" href="/documents/@d.Id?version=@v.Number"><icon name="eye" size="sm" /> Consulter</a>
+                                @if (Model.Versions.Any(x => x.Number < v.Number))
+                                {
+                                    <a class="btn btn--ghost btn--sm" href="/documents/@d.Id/comparer?a=@v.Number"><icon name="git-compare" size="sm" /> Différences</a>
+                                }
+                            </div>
+                        </div>
+                        <p>@(string.IsNullOrWhiteSpace(v.ChangeSummary) ? "Nature des changements à préciser à la soumission." : v.ChangeSummary)</p>
+                        <div class="doc-meta">
+                            <span><icon name="user" size="sm" /> @v.AuthorName</span>
+                            <span><icon name="calendar" size="sm" /> Créée le @DakarTime.LongDate(v.CreatedAt)</span>
+                            @if (v.PublishedAt is { } published)
+                            {
+                                <span><icon name="circle-check" size="sm" /> Publiée le @DakarTime.LongDate(published)</span>
+                            }
+                            @if (v.Hash is not null)
+                            {
+                                <span class="mono" title="Empreinte SHA-256 : @v.Hash"><icon name="fingerprint" size="sm" /> @v.Hash[..12]…</span>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ol>
+    </div>
+}

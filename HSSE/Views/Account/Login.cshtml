@@ -1,0 +1,98 @@
+@model LoginViewModel
+@{
+    Layout = "_BareLayout";
+    ViewData["Title"] = "Connexion";
+}
+<div class="auth">
+    <section class="auth__visual" aria-hidden="true">
+        <partial name="_Brand" />
+        <div>
+            <h2 class="auth__headline">Du papier au terminal connecté.</h2>
+            <p class="auth__lead">Rédigez, faites valider, publiez et faites signer vos procédures HSSE, avec une trace complète pour chaque audit.</p>
+            <ul class="auth__points">
+                <li class="badge badge--on-dark badge--plain"><icon name="shield-check" size="sm" /> ISO 45001 · 14001 · 9001</li>
+                <li class="badge badge--on-dark badge--plain"><icon name="signature" size="sm" /> Signature de lecture</li>
+                <li class="badge badge--on-dark badge--plain"><icon name="wifi-off" size="sm" /> Disponible hors ligne</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="auth__panel">
+        <form class="auth__form" method="post" asp-controller="Account" asp-action="Login" x-data="loginForm" novalidate>
+            <div class="auth__mobile-brand"><partial name="_Brand" /></div>
+
+            <div>
+                <h1 class="page-title">Connexion</h1>
+                <p class="page-subtitle">Terminal à conteneurs de Dakar · HSSE</p>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="callout callout--danger" role="alert"></div>
+
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label class="field__label" asp-for="Login"></label>
+                <div class="input-group">
+                    <span class="input-group__icon"><icon name="user" /></span>
+                    <input class="input" asp-for="Login" x-ref="login" autocomplete="username" autocapitalize="characters"
+                           spellcheck="false" placeholder="DKR0001 ou prenom.nom@@docuflow…" autofocus />
+                </div>
+                <span class="field__error" asp-validation-for="Login"></span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" asp-for="Password"></label>
+                <div class="input-group input-group--action">
+                    <span class="input-group__icon"><icon name="lock" /></span>
+                    <input class="input" asp-for="Password" x-ref="password" :type="passwordType" autocomplete="current-password" />
+                    <button type="button" class="btn btn--ghost btn--icon btn--sm input-group__action"
+                            @@click="toggleReveal()" :aria-label="revealLabel" :aria-pressed="reveal">
+                        <icon name="eye" />
+                    </button>
+                </div>
+                <span class="field__error" asp-validation-for="Password"></span>
+            </div>
+
+            <label class="switch">
+                <span class="switch__text">
+                    <span class="switch__title text-sm">Rester connecté</span>
+                    <span class="switch__hint">Uniquement sur un appareil personnel</span>
+                </span>
+                <input type="checkbox" asp-for="RememberMe" role="switch" />
+            </label>
+
+            <button type="submit" class="btn btn--primary btn--lg btn--block" x-ref="submit">
+                Se connecter <icon name="arrow-right" />
+            </button>
+
+            <p class="text-sm text-muted text-center">
+                Mot de passe oublié ou compte bloqué : contactez le gestionnaire documentaire ou le support IT.
+            </p>
+
+            @if (Model.DemoAccounts.Count > 0)
+            {
+                <details class="demo-accounts">
+                    <summary><icon name="sparkles" size="sm" /> Comptes de démonstration <icon name="chevron-down" size="sm" /></summary>
+                    <p class="demo-accounts__note">
+                        Mot de passe commun : <strong class="num">@Model.DemoPassword</strong> — visible en démonstration uniquement.
+                    </p>
+                    <ul class="demo-accounts__list">
+                        @foreach (var account in Model.DemoAccounts)
+                        {
+                            <li>
+                                <button type="button" class="demo-account" @@click="fill('@account.EmployeeNumber', '@Model.DemoPassword')">
+                                    <avatar name="@account.Name" size="sm" />
+                                    <span class="grow">
+                                        <span class="demo-account__name">@account.Name</span>
+                                        <span class="demo-account__role">@account.Description</span>
+                                    </span>
+                                    <span class="badge badge--outline badge--plain num">@account.EmployeeNumber</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+        </form>
+    </section>
+</div>

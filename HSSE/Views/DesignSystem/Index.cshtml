@@ -1,0 +1,490 @@
+@{
+    ViewData["Title"] = "Design system";
+    var swatches = new (string Css, string Name, string Value)[]
+    {
+        ("sw-brand-600", "brand-600", "#2d2890"), ("sw-brand-500", "brand-500 · primaire", "#3e3c90"),
+        ("sw-brand-50", "brand-50", "#ececff"), ("sw-overlay", "brand-overlay", "#1e134380"),
+        ("sw-ink-900", "ink-900", "#1c1825"), ("sw-ink-800", "ink-800", "#303030"), ("sw-ink-500", "ink-500", "#6e6e72"),
+        ("sw-line-300", "line-300", "#d1d5db"), ("sw-line-200", "line-200", "#d5d5dd"),
+        ("sw-surface-0", "surface-0", "#ffffff"), ("sw-surface-1", "surface-1", "#f7f7f7"), ("sw-glass", "surface-glass", "#f5f3f5d9"),
+        ("sw-danger-500", "danger-500", "#e70000"), ("sw-danger-400", "danger-400", "#f03434"),
+        ("sw-success-500", "success-500", "#16a34a"), ("sw-warning-500", "warning-500", "#d97706"),
+        ("sw-dark", "carte sombre", "#1c1825 → #2d2890"), ("sw-black-65", "black-65", "#000000a6"),
+    };
+    var sections = new[]
+    {
+        ("couleurs", "Couleurs"), ("typo", "Typographie"), ("boutons", "Boutons"), ("badges", "Badges & avatars"),
+        ("cartes", "Cartes"), ("filtres", "Chips & onglets"), ("formulaires", "Formulaires"), ("progression", "Progression & stepper"),
+        ("listes", "Listes & tableaux"), ("etats", "États"), ("dialogues", "Dialogues & toasts"), ("pwa", "Bandeaux PWA"),
+        ("saisie", "Date, fichiers, signature"), ("navigation", "Navigation mobile"),
+    };
+    var today = DakarTime.Now.Date;
+    var days = Enumerable.Range(-3, 14).Select(offset => today.AddDays(offset)).ToList();
+}
+<header class="page-header">
+    <div>
+        <p class="eyebrow">Interne</p>
+        <h1 class="page-title">Design system</h1>
+        <p class="page-subtitle">Tous les composants de DocuFlow, dans le thème courant. Basculez clair / sombre avec Ctrl K.</p>
+    </div>
+</header>
+
+<nav class="ds-toc mb-4" aria-label="Sections du catalogue">
+    @foreach (var (id, label) in sections)
+    {
+        <a class="chip" href="#@id">@label</a>
+    }
+</nav>
+
+<div class="stack stack-xl mt-8">
+
+    @* ---------------- Couleurs ---------------- *@
+    <section id="couleurs" class="ds-section stack">
+        <h2 class="section-title">Couleurs</h2>
+        <p class="text-muted">L'indigo DP World porte les actions ; le rouge est réservé aux alertes, retards et actions destructives.</p>
+        <div class="grid-auto" style="--min: 150px">
+            @foreach (var (css, name, value) in swatches)
+            {
+                <div class="ds-swatch">
+                    <div class="ds-swatch__color @css"></div>
+                    <div class="ds-swatch__meta"><strong>@name</strong><span class="text-muted">@value</span></div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @* ---------------- Typographie ---------------- *@
+    <section id="typo" class="ds-section stack">
+        <h2 class="section-title">Typographie</h2>
+        <div class="card stack">
+            <p class="page-title">Tableau de bord</p>
+            <p class="section-title">Titre de section · 20 px · 800</p>
+            <p class="card__title">Titre de carte · 17 px · 700</p>
+            <p>Corps de texte 15 px, interligne 1,55. Plus Jakarta Sans, auto-hébergée en woff2 (400, 500, 600, 700, 800).</p>
+            <p class="label">Label · 13 px · 500</p>
+            <p class="eyebrow">Sur-titre · capitales espacées</p>
+            <p class="kpi__value">1 284 · 92 %</p>
+        </div>
+    </section>
+
+    @* ---------------- Boutons ---------------- *@
+    <section id="boutons" class="ds-section stack">
+        <h2 class="section-title">Boutons</h2>
+        <div class="card stack">
+            <div class="cluster">
+                <button type="button" class="btn btn--primary"><icon name="plus" /> Nouveau document</button>
+                <button type="button" class="btn btn--secondary">Secondaire</button>
+                <button type="button" class="btn btn--outline">Contour</button>
+                <button type="button" class="btn btn--ghost">Ghost</button>
+                <button type="button" class="btn btn--danger"><icon name="trash-2" /> Supprimer</button>
+                <button type="button" class="btn btn--danger-soft">Rejeter</button>
+            </div>
+            <div class="cluster">
+                <button type="button" class="btn btn--primary btn--lg">Grand</button>
+                <button type="button" class="btn btn--primary btn--sm">Petit</button>
+                <button type="button" class="btn btn--secondary btn--icon" aria-label="Filtres"><icon name="sliders-horizontal" /></button>
+                <button type="button" class="btn btn--primary" aria-busy="true">Envoi</button>
+                <button type="button" class="btn btn--primary" disabled>Désactivé</button>
+                <span class="fab" role="img" aria-label="Bouton flottant central"><icon name="plus" /></span>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Badges & avatars ---------------- *@
+    <section id="badges" class="ds-section stack">
+        <h2 class="section-title">Badges & avatars</h2>
+        <div class="card stack">
+            <div class="cluster cluster-sm">
+                <span class="badge badge--draft">Brouillon</span>
+                <span class="badge badge--review">En validation</span>
+                <span class="badge badge--sign">À signer</span>
+                <span class="badge badge--published">Publié</span>
+                <span class="badge badge--danger">En retard</span>
+                <span class="badge badge--danger">Rejeté</span>
+                <span class="badge badge--obsolete">Obsolète</span>
+                <span class="badge badge--outline badge--plain">Confidentiel</span>
+            </div>
+            <div class="cluster">
+                <avatar name="Awa Ndiaye" size="sm" />
+                <avatar name="Moussa Fall" />
+                <avatar name="Fatou Sarr" size="lg" />
+                <avatar name="Ibrahima Sow" size="xl" />
+                <div class="avatar-stack">
+                    <avatar name="Aminata Ba" size="sm" /><avatar name="Cheikh Mbaye" size="sm" /><avatar name="Omar Diop" size="sm" />
+                    <span class="avatar avatar--sm">+12</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Cartes ---------------- *@
+    <section id="cartes" class="ds-section stack">
+        <h2 class="section-title">Cartes</h2>
+        <div class="grid-5">
+            <div class="card kpi"><span class="kpi__label"><span class="kpi__icon"><icon name="book-open" size="sm" /></span>Documents publiés</span><span class="kpi__value">128</span><span class="kpi__trend"><icon name="trending-up" size="sm" /> +6 ce mois</span></div>
+            <div class="card kpi"><span class="kpi__label"><span class="kpi__icon"><icon name="hourglass" size="sm" /></span>En validation</span><span class="kpi__value">14</span></div>
+            <div class="card kpi kpi--danger"><span class="kpi__label"><span class="kpi__icon"><icon name="octagon-alert" size="sm" /></span>En retard SLA</span><span class="kpi__value">3</span></div>
+            <div class="card kpi"><span class="kpi__label"><span class="kpi__icon"><icon name="signature" size="sm" /></span>Taux de signature</span><span class="kpi__value">87 %</span></div>
+            <div class="card kpi"><span class="kpi__label"><span class="kpi__icon"><icon name="calendar" size="sm" /></span>Expirent &lt; 30 j</span><span class="kpi__value">5</span></div>
+        </div>
+        <div class="carousel">
+            <article class="card-dark">
+                <div class="card-dark__meta"><span class="badge badge--on-dark badge--plain">PRO · v4</span> Échéance jeu. 12 déc.</div>
+                <h3 class="card-dark__title">Procédure d'arrimage des conteneurs</h3>
+                <div class="progress progress--on-dark"><div class="progress__track"><div class="progress__bar" style="width: 64%"></div></div></div>
+                <div class="card-dark__footer"><span class="text-sm">Opérations</span><a class="btn btn--light btn--sm" href="#cartes">Ouvrir</a></div>
+            </article>
+            <article class="card-dark">
+                <div class="card-dark__meta"><span class="badge badge--on-dark badge--plain">INS · v2</span> Échéance lun. 16 déc.</div>
+                <h3 class="card-dark__title">Port des EPI obligatoires sur le terminal</h3>
+                <div class="progress progress--on-dark"><div class="progress__track"><div class="progress__bar" style="width: 30%"></div></div></div>
+                <div class="card-dark__footer"><span class="text-sm">HSSE</span><a class="btn btn--light btn--sm" href="#cartes">Ouvrir</a></div>
+            </article>
+        </div>
+        <div class="grid-3">
+            <article class="card folder tone-green">
+                <div class="folder__head"><span class="folder__icon"><icon name="hard-hat" /></span><div class="grow"><h3 class="folder__name">HSSE</h3><p class="folder__count">24 documents</p></div></div>
+                <div class="progress progress--success"><div class="progress__row"><span>Signatures</span><strong>92 %</strong></div><div class="progress__track"><div class="progress__bar" style="width: 92%"></div></div></div>
+            </article>
+            <article class="card folder tone-indigo">
+                <div class="folder__head"><span class="folder__icon"><icon name="container" /></span><div class="grow"><h3 class="folder__name">Opérations</h3><p class="folder__count">41 documents</p></div></div>
+                <div class="progress progress--success"><div class="progress__row"><span>Signatures</span><strong>78 %</strong></div><div class="progress__track"><div class="progress__bar" style="width: 78%"></div></div></div>
+            </article>
+            <a class="card card--interactive stack-sm stack" href="#cartes">
+                <span class="card__title">Carte cliquable</span>
+                <span class="text-muted">Se soulève légèrement au survol.</span>
+            </a>
+        </div>
+    </section>
+
+    @* ---------------- Chips & onglets ---------------- *@
+    <section id="filtres" class="ds-section stack">
+        <h2 class="section-title">Chips & onglets</h2>
+        <div class="card stack">
+            <div class="chips" x-data="chipGroup" data-initial="all" role="group" aria-label="Filtrer par statut">
+                <button type="button" class="chip" :aria-pressed="is('all')" @@click="select('all')">Tous <span class="chip__count">128</span></button>
+                <button type="button" class="chip" :aria-pressed="is('review')" @@click="select('review')">En cours <span class="chip__count">(1)</span></button>
+                <button type="button" class="chip" :aria-pressed="is('sign')" @@click="select('sign')">À signer <span class="chip__count">6</span></button>
+                <button type="button" class="chip" :aria-pressed="is('late')" @@click="select('late')">En retard <span class="chip__count">3</span></button>
+                <button type="button" class="chip" :aria-pressed="is('archived')" @@click="select('archived')"><icon name="archive" size="sm" /> Archivés</button>
+            </div>
+            <div x-data="tabs" data-initial="content">
+                <div class="tabs" role="tablist" aria-label="Sections du document">
+                    <button type="button" class="tab" role="tab" :aria-selected="is('content')" @@click="select('content')"><icon name="file-text" size="sm" /> Contenu</button>
+                    <button type="button" class="tab" role="tab" :aria-selected="is('versions')" @@click="select('versions')"><icon name="history" size="sm" /> Versions <span class="tab__count">4</span></button>
+                    <button type="button" class="tab" role="tab" :aria-selected="is('workflow')" @@click="select('workflow')"><icon name="git-compare" size="sm" /> Workflow</button>
+                    <button type="button" class="tab" role="tab" :aria-selected="is('signatures')" @@click="select('signatures')"><icon name="signature" size="sm" /> Signatures</button>
+                </div>
+                <p class="mt-4 text-muted" role="tabpanel" x-show="is('content')">Panneau « Contenu ».</p>
+                <p class="mt-4 text-muted" role="tabpanel" x-show="is('versions')" x-cloak>Panneau « Versions ».</p>
+                <p class="mt-4 text-muted" role="tabpanel" x-show="is('workflow')" x-cloak>Panneau « Workflow ».</p>
+                <p class="mt-4 text-muted" role="tabpanel" x-show="is('signatures')" x-cloak>Panneau « Signatures ».</p>
+            </div>
+            <div class="segmented" x-data="chipGroup" data-initial="list" role="group" aria-label="Affichage">
+                <button type="button" class="segmented__item" :aria-pressed="is('list')" @@click="select('list')"><icon name="list" size="sm" /> Liste</button>
+                <button type="button" class="segmented__item" :aria-pressed="is('grid')" @@click="select('grid')"><icon name="layout-grid" size="sm" /> Grille</button>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Formulaires ---------------- *@
+    <section id="formulaires" class="ds-section stack">
+        <h2 class="section-title">Formulaires</h2>
+        <div class="card stack">
+            <div class="grid-2">
+                <div class="field">
+                    <label class="field__label" for="ds-title">Titre du document</label>
+                    <input class="input" id="ds-title" placeholder="Ex. Procédure d'arrimage des conteneurs" />
+                    <span class="field__hint">Clair et précis : il apparaît dans la liste maîtresse.</span>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="ds-type">Type</label>
+                    <select class="select" id="ds-type">
+                        <option>Procédure (PRO)</option><option>Instruction de travail (INS)</option><option>Mode opératoire (MOP)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="ds-code">Codification</label>
+                    <input class="input input-validation-error" id="ds-code" value="DPW-DKR-HSSE-PRO-0" aria-invalid="true" aria-describedby="ds-code-error" />
+                    <span class="field__error" id="ds-code-error">Codification incomplète.</span>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="ds-search">Recherche</label>
+                    <div class="input-group">
+                        <span class="input-group__icon"><icon name="search" /></span>
+                        <input class="input" id="ds-search" type="search" placeholder="Rechercher un document…" />
+                    </div>
+                </div>
+            </div>
+            <div class="field">
+                <label class="field__label" for="ds-change">Nature des changements</label>
+                <textarea class="textarea" id="ds-change" placeholder="Décrivez ce qui change par rapport à la version précédente."></textarea>
+            </div>
+            <button type="button" class="search-trigger" data-open-palette><icon name="search" /><span>Rechercher…</span><kbd class="kbd">Ctrl K</kbd></button>
+            <div class="grid-2">
+                <div class="stack stack-sm">
+                    <label class="switch"><span class="switch__text"><span class="switch__title">Notifications par e-mail</span><span class="switch__hint">Publications et rappels de signature</span></span><input type="checkbox" role="switch" checked /></label>
+                    <label class="switch"><span class="switch__text"><span class="switch__title">Notifications push</span><span class="switch__hint">Sur ce téléphone</span></span><input type="checkbox" role="switch" /></label>
+                </div>
+                <fieldset class="stack stack-sm">
+                    <legend class="field__label mb-2">Checklist HSSE</legend>
+                    <label class="check"><input type="checkbox" checked /> EPI requis mentionnés</label>
+                    <label class="check"><input type="checkbox" /> Analyse de risques jointe</label>
+                    <label class="check"><input type="radio" name="ds-radio" checked /> Public interne</label>
+                    <label class="check"><input type="radio" name="ds-radio" /> Restreint</label>
+                </fieldset>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Progression & stepper ---------------- *@
+    <section id="progression" class="ds-section stack">
+        <h2 class="section-title">Progression & stepper</h2>
+        <div class="grid-2">
+            <div class="card stack">
+                <h3 class="card__title">Procédure d'arrimage des conteneurs</h3>
+                <ol class="stepper">
+                    <li class="stepper__item stepper__item--done">
+                        <span class="stepper__marker"><icon name="check" size="sm" /></span>
+                        <div><p class="stepper__title">Soumis par Moussa Fall</p><p class="stepper__meta">lun. 2 déc. · 09:14</p></div>
+                    </li>
+                    <li class="stepper__item stepper__item--done">
+                        <span class="stepper__marker"><icon name="check" size="sm" /></span>
+                        <div><p class="stepper__title">Validation hiérarchique</p><p class="stepper__meta">Fatou Sarr · 1 j 4 h</p>
+                            <p class="stepper__note">« Préciser le contrôle des twistlocks avant levage. »</p></div>
+                    </li>
+                    <li class="stepper__item stepper__item--current">
+                        <span class="stepper__marker">3</span>
+                        <div><p class="stepper__title">Revue HSSE</p><p class="stepper__meta">Awa Ndiaye · en cours depuis 2 j</p></div>
+                    </li>
+                    <li class="stepper__item">
+                        <span class="stepper__marker">4</span>
+                        <div><p class="stepper__title">Approbation finale</p><p class="stepper__meta">Ibrahima Sow</p></div>
+                    </li>
+                    <li class="stepper__item">
+                        <span class="stepper__marker">5</span>
+                        <div><p class="stepper__title">Publication</p><p class="stepper__meta">Automatique après approbation</p></div>
+                    </li>
+                </ol>
+            </div>
+            <div class="card stack">
+                <ol class="hstepper" aria-label="Étapes">
+                    <li class="hstepper__item hstepper__item--done"><span class="hstepper__num"><icon name="check" size="sm" /></span><span class="hstepper__label">Modèle</span></li>
+                    <li class="hstepper__item hstepper__item--current" aria-current="step"><span class="hstepper__num">2</span><span class="hstepper__label">Métadonnées</span></li>
+                    <li class="hstepper__item"><span class="hstepper__num">3</span><span class="hstepper__label">Rédaction</span></li>
+                </ol>
+                <div class="progress"><div class="progress__row"><span>Lecture du document</span><strong>45 %</strong></div><div class="progress__track"><div class="progress__bar" style="width: 45%"></div></div></div>
+                <div class="progress progress--success"><div class="progress__row"><span>Signatures · Opérations</span><strong>81 %</strong></div><div class="progress__track"><div class="progress__bar" style="width: 81%"></div></div></div>
+                <div class="progress progress--danger"><div class="progress__row"><span>Délai SLA consommé</span><strong>120 %</strong></div><div class="progress__track"><div class="progress__bar" style="width: 100%"></div></div></div>
+                <h3 class="card__title mt-4">Historique</h3>
+                <ol class="timeline">
+                    <li class="timeline__item"><span class="timeline__icon"><icon name="send" size="sm" /></span><div><p class="timeline__text"><strong>Moussa Fall</strong> a soumis la version 4</p><p class="timeline__time">il y a 2 jours</p></div></li>
+                    <li class="timeline__item"><span class="timeline__icon"><icon name="message-square" size="sm" /></span><div><p class="timeline__text"><strong>Fatou Sarr</strong> a commenté la section 7</p><p class="timeline__time">hier</p></div></li>
+                    <li class="timeline__item"><span class="timeline__icon"><icon name="circle-check" size="sm" /></span><div><p class="timeline__text"><strong>Fatou Sarr</strong> a validé</p><p class="timeline__time">il y a 3 h</p></div></li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Listes & tableaux ---------------- *@
+    <section id="listes" class="ds-section stack">
+        <h2 class="section-title">Listes & tableaux</h2>
+        <div class="card">
+            <ul class="list">
+                <li class="list__item"><a class="list__link" href="#listes"><span class="tile-icon"><icon name="file-text" /></span><span class="list__main"><span class="list__title">Procédure de consignation / LOTO</span><span class="list__meta">DPW-DKR-MNT-PRO-004 · v3</span></span></a><span class="badge badge--published">Publié</span></li>
+                <li class="list__item"><a class="list__link" href="#listes"><span class="tile-icon"><icon name="flame" /></span><span class="list__main"><span class="list__title">Plan d'urgence incendie</span><span class="list__meta">DPW-DKR-HSSE-PLN-002 · v5</span></span></a><span class="badge badge--danger">En retard</span></li>
+            </ul>
+        </div>
+        <div class="table-wrap table-wrap--cards">
+            <table class="table table--cards">
+                <thead><tr><th scope="col">Document</th><th scope="col">Département</th><th scope="col">Statut</th><th scope="col" class="num">Signatures</th></tr></thead>
+                <tbody>
+                    <tr><td data-label="">Circulation des engins sur le terminal</td><td data-label="Département">Opérations</td><td data-label="Statut"><span class="badge badge--review">En validation</span></td><td data-label="Signatures" class="num">—</td></tr>
+                    <tr><td data-label="">Manutention des marchandises dangereuses (IMDG)</td><td data-label="Département">HSSE</td><td data-label="Statut"><span class="badge badge--published">Publié</span></td><td data-label="Signatures" class="num">64 %</td></tr>
+                    <tr><td data-label="">Travaux en hauteur sur portiques</td><td data-label="Département">Maintenance</td><td data-label="Statut"><span class="badge badge--sign">À signer</span></td><td data-label="Signatures" class="num">12 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination" aria-label="Pagination">
+            <span class="pagination__info">1–20 sur 128 documents</span>
+            <ul class="pagination__pages">
+                <li><a class="pagination__link" aria-disabled="true" aria-label="Page précédente"><icon name="chevron-left" size="sm" /></a></li>
+                <li><a class="pagination__link" aria-current="page" href="#listes">1</a></li>
+                <li><a class="pagination__link" href="#listes">2</a></li>
+                <li><a class="pagination__link" href="#listes">3</a></li>
+                <li><span class="pagination__link" aria-hidden="true">…</span></li>
+                <li><a class="pagination__link" href="#listes">7</a></li>
+                <li><a class="pagination__link" href="#listes" aria-label="Page suivante"><icon name="chevron-right" size="sm" /></a></li>
+            </ul>
+        </nav>
+    </section>
+
+    @* ---------------- États ---------------- *@
+    <section id="etats" class="ds-section stack">
+        <h2 class="section-title">États vide, chargement, erreur</h2>
+        <div class="grid-3">
+            <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("inbox", "Rien en attente", "Toutes les demandes de cette étape sont traitées.", Compact: true)' /></div>
+            <div class="card stack" aria-busy="true" aria-label="Chargement">
+                <div class="cluster nowrap"><span class="skeleton skeleton--circle" style="width: 44px; height: 44px"></span><div class="grow stack stack-sm"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text" style="width: 40%"></span></div></div>
+                <span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text" style="width: 70%"></span>
+                <span class="skeleton skeleton--card"></span>
+            </div>
+            <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("wifi-off", "Chargement impossible", "Vérifiez votre connexion puis réessayez.", "error", true, "Réessayer", "#etats")' /></div>
+        </div>
+        <div class="grid-2">
+            <div class="callout"><icon name="info" /><div><p class="callout__title">Information</p><p class="text-sm">La version 3 reste applicable jusqu'à la publication de la version 4.</p></div></div>
+            <div class="callout callout--warning"><icon name="triangle-alert" /><div><p class="callout__title">Attention</p><p class="text-sm">Vérifier le verrouillage des twistlocks avant chaque levage.</p></div></div>
+            <div class="callout callout--danger"><icon name="octagon-alert" /><div><p class="callout__title">Danger</p><p class="text-sm">Ne jamais stationner sous une charge suspendue.</p></div></div>
+            <div class="callout callout--success"><icon name="circle-check" /><div><p class="callout__title">Validé</p><p class="text-sm">Toutes les signatures de l'équipe sont recueillies.</p></div></div>
+        </div>
+    </section>
+
+    @* ---------------- Dialogues & toasts ---------------- *@
+    <section id="dialogues" class="ds-section stack">
+        <h2 class="section-title">Dialogues & toasts</h2>
+        <div class="card cluster">
+            <button type="button" class="btn btn--secondary" data-open-dialog="ds-modal">Ouvrir une modale</button>
+            <button type="button" class="btn btn--secondary" data-open-dialog="ds-sheet">Ouvrir un bottom sheet</button>
+            <button type="button" class="btn btn--secondary" data-open-dialog="ds-drawer">Ouvrir un tiroir</button>
+            <button type="button" class="btn btn--secondary" data-toast-demo="Document enregistré">Toast simple</button>
+            <button type="button" class="btn btn--secondary" data-toast-demo="Signature retirée de la file" data-toast-action="Annuler">Toast avec action</button>
+            <button type="button" class="btn btn--secondary" data-toast-demo="Envoi impossible" data-toast-tone="danger">Toast d'erreur</button>
+        </div>
+
+        <dialog id="ds-modal" class="modal" aria-labelledby="ds-modal-title">
+            <div class="modal__panel">
+                <div class="modal__header">
+                    <h3 id="ds-modal-title" class="modal__title">Demander des modifications</h3>
+                    <button type="button" class="icon-btn" data-close-dialog aria-label="Fermer"><icon name="x" /></button>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="ds-comment">Commentaire (obligatoire)</label>
+                    <textarea class="textarea" id="ds-comment" placeholder="Expliquez ce qui doit être corrigé."></textarea>
+                </div>
+                <div class="modal__actions">
+                    <button type="button" class="btn btn--secondary" data-close-dialog>Annuler</button>
+                    <button type="button" class="btn btn--primary" data-close-dialog>Envoyer au rédacteur</button>
+                </div>
+            </div>
+        </dialog>
+
+        <dialog id="ds-sheet" class="sheet" aria-labelledby="ds-sheet-title">
+            <div class="sheet__panel">
+                <span class="sheet__handle" aria-hidden="true"></span>
+                <h3 id="ds-sheet-title" class="sheet__title">Que voulez-vous faire ?</h3>
+                <div class="sheet__options">
+                    <button type="button" class="sheet__option" data-close-dialog>
+                        <span class="tile-icon"><icon name="file-text" /></span>
+                        <span><span class="sheet__option-title">Nouveau document</span><span class="sheet__option-text">À partir d'un modèle standardisé</span></span>
+                    </button>
+                    <button type="button" class="sheet__option" data-close-dialog>
+                        <span class="tile-icon"><icon name="camera" /></span>
+                        <span><span class="sheet__option-title">Ajouter une évidence</span><span class="sheet__option-text">Photo géolocalisée, rapport, compte-rendu</span></span>
+                    </button>
+                </div>
+                <button type="button" class="btn btn--secondary btn--block mt-4" data-close-dialog>Annuler</button>
+            </div>
+        </dialog>
+
+        <dialog id="ds-drawer" class="drawer" aria-labelledby="ds-drawer-title">
+            <div class="drawer__panel">
+                <div class="drawer__header">
+                    <h3 id="ds-drawer-title" class="card__title">Filtres</h3>
+                    <button type="button" class="icon-btn" data-close-dialog aria-label="Fermer"><icon name="x" /></button>
+                </div>
+                <div class="drawer__body stack">
+                    <div class="field"><label class="field__label" for="ds-dept">Département</label><select class="select" id="ds-dept"><option>Tous</option><option>HSSE</option><option>Opérations</option></select></div>
+                    <label class="check"><input type="checkbox" /> Uniquement les documents en retard</label>
+                </div>
+                <div class="drawer__footer">
+                    <button type="button" class="btn btn--secondary" data-close-dialog>Réinitialiser</button>
+                    <button type="button" class="btn btn--primary" data-close-dialog>Appliquer</button>
+                </div>
+            </div>
+        </dialog>
+    </section>
+
+    @* ---------------- Bandeaux PWA ---------------- *@
+    <section id="pwa" class="ds-section stack">
+        <h2 class="section-title">Bandeaux PWA</h2>
+        <div class="grid-2">
+            <div class="banner">
+                <span class="banner__icon"><icon name="smartphone" /></span>
+                <div class="banner__text"><p class="banner__title">Installer l'application</p><p class="banner__hint">Accès direct, même hors ligne</p></div>
+                <button type="button" class="btn btn--primary btn--sm">Installer</button>
+                <button type="button" class="icon-btn" aria-label="Plus tard"><icon name="x" /></button>
+            </div>
+            <div class="banner banner--dark">
+                <span class="banner__icon"><icon name="refresh-cw" /></span>
+                <div class="banner__text"><p class="banner__title">Nouvelle version disponible</p><p class="banner__hint">Quelques secondes suffisent</p></div>
+                <button type="button" class="btn btn--light btn--sm">Mettre à jour</button>
+            </div>
+        </div>
+        <div><span class="net-status" style="position: static; transform: none; display: inline-flex"><icon name="wifi-off" size="sm" /> Hors ligne</span></div>
+    </section>
+
+    @* ---------------- Date, fichiers, signature ---------------- *@
+    <section id="saisie" class="ds-section stack">
+        <h2 class="section-title">Date, fichiers, signature</h2>
+        <div class="card stack" x-data="dateStrip" data-initial="@today.ToString("yyyy-MM-dd")">
+            <p class="field__label">@today.ToString("MMMM yyyy", DakarTime.French)</p>
+            <div class="date-strip" role="group" aria-label="Choisir un jour">
+                @foreach (var day in days)
+                {
+                    var key = day.ToString("yyyy-MM-dd");
+                    <button type="button" class="date-strip__day @(day == today ? "is-today" : "")" :aria-pressed="is('@key')" @@click="select('@key')"
+                            aria-label="@day.ToString("dddd d MMMM", DakarTime.French)">
+                        <span>@day.ToString("ddd", DakarTime.French).TrimEnd('.')</span>
+                        <strong>@day.Day</strong>
+                    </button>
+                }
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="card" x-data="uploader">
+                <label class="dropzone" :class="{ 'is-over': over }" @@dragover.prevent="onDragOver()" @@dragleave="onDragLeave()" @@drop.prevent="onDrop($event)">
+                    <icon name="upload" size="xl" />
+                    <span class="dropzone__title">Déposez vos fichiers ici</span>
+                    <span class="text-sm">ou cliquez pour parcourir · PDF, images, DOCX, XLSX · 20 Mo max</span>
+                    <input type="file" multiple accept="image/*,.pdf,.docx,.xlsx" @@change="onChange($event)" />
+                </label>
+                <div class="previews" x-show="hasFiles" x-cloak>
+                    <template x-for="(file, index) in files" :key="file.name + index">
+                        <div class="preview">
+                            <img x-show="file.image" :src="file.url" alt="" />
+                            <svg class="icon icon--xl" aria-hidden="true" x-show="!file.image"><use href="@Url.Content("~/icons/sprite.svg")#file-text"></use></svg>
+                            <span class="preview__name" x-text="file.name"></span>
+                            <button type="button" class="preview__remove" @@click="remove(index)" aria-label="Retirer"><icon name="x" size="sm" /></button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+            <div class="card stack" x-data="signaturePad">
+                <p class="field__label">Signature manuscrite (facultative)</p>
+                <div class="signature-pad">
+                    <canvas x-ref="canvas" aria-label="Zone de signature"></canvas>
+                    <span class="signature-pad__line"></span>
+                    <span class="signature-pad__hint" x-show="empty">Signez avec le doigt ou la souris</span>
+                    <button type="button" class="btn btn--ghost btn--sm signature-pad__clear" @@click="clear()">Effacer</button>
+                </div>
+                <input type="hidden" x-ref="output" name="SignatureImage" />
+                <label class="check"><input type="checkbox" /> J'ai lu et compris ce document</label>
+            </div>
+        </div>
+    </section>
+
+    @* ---------------- Navigation mobile ---------------- *@
+    <section id="navigation" class="ds-section stack">
+        <h2 class="section-title">Navigation mobile</h2>
+        <p class="text-muted">Barre flottante à 5 entrées avec bouton central surélevé ; le « + » ouvre le bottom sheet « Que voulez-vous faire ? ».</p>
+        <div class="ds-specimen">
+            <nav class="bottom-nav bottom-nav--demo" aria-label="Exemple de navigation mobile">
+                <a class="bottom-nav__link" aria-current="page" href="#navigation"><icon name="house" size="lg" /><span>Accueil</span></a>
+                <a class="bottom-nav__link" href="#navigation"><icon name="files" size="lg" /><span>Documents</span></a>
+                <span class="bottom-nav__fab"><button type="button" class="fab" data-open-dialog="ds-sheet" aria-label="Que voulez-vous faire ?"><icon name="plus" /></button></span>
+                <a class="bottom-nav__link" href="#navigation"><icon name="signature" size="lg" /><span>À signer</span><span class="dot-badge">3</span></a>
+                <a class="bottom-nav__link" href="#navigation"><icon name="user" size="lg" /><span>Profil</span></a>
+            </nav>
+        </div>
+    </section>
+</div>

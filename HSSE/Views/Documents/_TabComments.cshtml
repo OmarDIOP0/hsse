@@ -1,0 +1,58 @@
+@model DocumentDetailViewModel
+@{
+    var d = Model.Document;
+    var sections = d.Template?.Sections.OrderBy(s => s.SortOrder).ToList() ?? [];
+}
+<div class="stack">
+    <form class="card stack" method="post" asp-action="Comment" asp-route-id="@d.Id">
+        <div class="field">
+            <label class="field__label" for="comment-body">Ajouter un commentaire</label>
+            <textarea class="textarea" id="comment-body" name="body" required minlength="2" maxlength="4000"
+                      placeholder="Question, remarque terrain, information pour un autre département… Mentionnez quelqu'un avec @@Prénom Nom."></textarea>
+        </div>
+        <div class="cluster between">
+            <div class="field">
+                <label class="visually-hidden" for="comment-section">Section concernée</label>
+                <select class="select select--pill" id="comment-section" name="sectionKey">
+                    <option value="">Commentaire général</option>
+                    @foreach (var s in sections)
+                    {
+                        <option value="@s.Key">Section : @s.Title</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn--primary"><icon name="send" /> Publier</button>
+        </div>
+    </form>
+
+    @if (Model.Comments.Count == 0)
+    {
+        <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("message-square", "Aucun commentaire", "Démarrez la discussion : elle reste attachée au document.", Compact: true)' /></div>
+    }
+    else
+    {
+        <ol class="thread">
+            @foreach (var c in Model.Comments)
+            {
+                <li class="comment">
+                    <avatar name="@c.AuthorName" />
+                    <div class="comment__bubble @(c.Kind == CommentKind.Review ? "comment__bubble--review" : "")">
+                        <div class="comment__head">
+                            <strong>@c.AuthorName</strong>
+                            <span class="text-muted">@DakarTime.Relative(c.CreatedAt, Model.Now)</span>
+                            @if (c.Kind == CommentKind.Review)
+                            {
+                                <span class="badge badge--sign badge--plain">Remarque de revue@(c.VersionNumber is { } n ? $" · v{n}" : "")</span>
+                            }
+                            @if (c.SectionTitle is not null)
+                            {
+                                <span class="badge badge--plain">@c.SectionTitle</span>
+                            }
+                        </div>
+                        <p class="comment__body">@c.Body</p>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</div>

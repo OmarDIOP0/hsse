@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400" preserveAspectRatio="xMidYMid slice">
+  <!-- Illustration du terminal à conteneurs au crépuscule (remplaçable par une photo : wwwroot/img/terminal.webp). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#140d33"/>
+      <stop offset=".45" stop-color="#2d2890"/>
+      <stop offset=".72" stop-color="#7a5ba8"/>
+      <stop offset=".86" stop-color="#e9a27a"/>
+      <stop offset="1" stop-color="#f6c88f"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2f7a"/>
+      <stop offset="1" stop-color="#0f0b26"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff1d6"/>
+      <stop offset=".4" stop-color="#ffd59e" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ffb37a" stop-opacity="0"/>
+    </radialGradient>
+    <g id="crane" fill="#120c2b">
+      <rect x="-70" y="0" width="14" height="330"/>
+      <rect x="56" y="0" width="14" height="330"/>
+      <rect x="-70" y="120" width="140" height="12"/>
+      <path d="M-62 132 L62 250 L56 258 L-68 140Z"/>
+      <path d="M62 132 L-62 250 L-56 258 L68 140Z"/>
+      <rect x="-300" y="-12" width="520" height="22"/>
+      <rect x="-40" y="-90" width="12" height="80"/>
+      <rect x="28" y="-90" width="12" height="80"/>
+      <path d="M-34 -90 L-300 -6 L-300 2 L-34 -78Z"/>
+      <path d="M34 -90 L210 -6 L210 2 L34 -78Z"/>
+      <rect x="-48" y="10" width="96" height="44" rx="4"/>
+      <rect x="-200" y="10" width="4" height="120"/>
+      <rect x="-222" y="130" width="48" height="10"/>
+      <circle cx="-34" cy="-94" r="4" fill="#ff5a5a"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="1400" fill="url(#sky)"/>
+  <circle cx="760" cy="840" r="260" fill="url(#sun)"/>
+  <circle cx="760" cy="860" r="70" fill="#fff4dc" opacity=".9"/>
+
+  <!-- Ville lointaine -->
+  <path d="M0 930 h60 v-30 h40 v20 h50 v-50 h30 v60 h70 v-24 h40 v34 h90 v-40 h24 v40 h120 v-18 h60 v18 h150 v-36 h30 v36 h140 v-22 h80 v22 h196 v40 H0Z" fill="#4a3a86" opacity=".55"/>
+
+  <!-- Mer -->
+  <rect y="960" width="1200" height="440" fill="url(#sea)"/>
+  <g stroke="#ffd9a8" stroke-opacity=".35" stroke-width="3" stroke-linecap="round">
+    <path d="M680 1000 h160"/><path d="M640 1030 h240"/><path d="M700 1064 h120"/><path d="M610 1100 h300"/>
+  </g>
+
+  <!-- Navire porte-conteneurs -->
+  <g>
+    <path d="M70 900 h680 l-40 90 H120Z" fill="#160f33"/>
+    <rect x="640" y="820" width="80" height="80" fill="#160f33"/>
+    <rect x="652" y="836" width="56" height="10" fill="#ffd59e" opacity=".6"/>
+    <g>
+      <rect x="140" y="850" width="56" height="50" fill="#3e3c90"/><rect x="200" y="850" width="56" height="50" fill="#e70000" opacity=".85"/>
+      <rect x="260" y="850" width="56" height="50" fill="#d5d5dd" opacity=".85"/><rect x="320" y="850" width="56" height="50" fill="#2d2890"/>
+      <rect x="380" y="850" width="56" height="50" fill="#16a34a" opacity=".75"/><rect x="440" y="850" width="56" height="50" fill="#3e3c90"/>
+      <rect x="500" y="850" width="56" height="50" fill="#d97706" opacity=".85"/><rect x="560" y="850" width="56" height="50" fill="#6e6e72"/>
+      <rect x="170" y="800" width="56" height="50" fill="#d5d5dd" opacity=".85"/><rect x="230" y="800" width="56" height="50" fill="#2d2890"/>
+      <rect x="290" y="800" width="56" height="50" fill="#e70000" opacity=".8"/><rect x="350" y="800" width="56" height="50" fill="#3e3c90"/>
+      <rect x="410" y="800" width="56" height="50" fill="#6e6e72"/><rect x="470" y="800" width="56" height="50" fill="#d5d5dd" opacity=".8"/>
+    </g>
+  </g>
+
+  <!-- Portiques STS -->
+  <use href="#crane" transform="translate(300 570)"/>
+  <use href="#crane" transform="translate(620 600) scale(.9)"/>
+  <use href="#crane" transform="translate(940 630) scale(.8)" opacity=".9"/>
+
+  <!-- Quai et piles de conteneurs au premier plan -->
+  <rect y="1150" width="1200" height="250" fill="#0d0922"/>
+  <rect y="1140" width="1200" height="14" fill="#241a52"/>
+  <g>
+    <rect x="40" y="1060" width="120" height="80" fill="#2d2890"/><rect x="164" y="1060" width="120" height="80" fill="#3e3c90"/>
+    <rect x="40" y="980" width="120" height="78" fill="#e70000" opacity=".8"/><rect x="164" y="980" width="120" height="78" fill="#d5d5dd" opacity=".75"/>
+    <rect x="100" y="900" width="120" height="78" fill="#3e3c90"/>
+    <rect x="900" y="1060" width="120" height="80" fill="#6e6e72"/><rect x="1024" y="1060" width="140" height="80" fill="#2d2890"/>
+    <rect x="960" y="980" width="120" height="78" fill="#d97706" opacity=".8"/><rect x="1084" y="980" width="110" height="78" fill="#3e3c90"/>
+  </g>
+  <g stroke="#0d0922" stroke-opacity=".35" stroke-width="3">
+    <path d="M70 1060v80M100 1060v80M130 1060v80M194 1060v80M224 1060v80M254 1060v80"/>
+    <path d="M930 1060v80M960 1060v80M990 1060v80M1054 1060v80M1084 1060v80M1114 1060v80"/>
+  </g>
+  <!-- Lumières du quai -->
+  <g fill="#ffe2b0">
+    <circle cx="360" cy="1146" r="4"/><circle cx="520" cy="1146" r="4"/><circle cx="680" cy="1146" r="4"/><circle cx="840" cy="1146" r="4"/>
+  </g>
+</svg>

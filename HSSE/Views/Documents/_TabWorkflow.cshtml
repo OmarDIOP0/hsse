@@ -1,0 +1,115 @@
+@model DocumentDetailViewModel
+@{
+    var byVersion = Model.Steps.GroupBy(s => s.VersionNumber).OrderByDescending(g => g.Key).ToList();
+    var reviewStages = new[] { WorkflowStage.LineValidation, WorkflowStage.HsseReview, WorkflowStage.FinalApproval, WorkflowStage.Publication };
+    string Meta(StepView s)
+    {
+        if (s.CompletedAt is { } done)
+        {
+            var who = (s.ActorName ?? "Automatique") + (s.OnBehalfOfName is null ? "" : $" (pour {s.OnBehalfOfName})");
+            var text = $"{who} · {DakarTime.DateTimeText(done)}";
+            return s.Stage is WorkflowStage.Submission or WorkflowStage.Publication ? text : $"{text} · durée {Duration(done - s.StartedAt)}";
+        }
+        var waiting = $"Attendu : {s.AssigneeName ?? "un porteur du rôle"}" + (s.OnBehalfOfName is null ? "" : $" (délégation de {s.OnBehalfOfName})")
+                      + " · " + (DakarTime.Relative(s.StartedAt, Model.Now) is var since && since.StartsWith("il y a ") ? $"depuis {since[7..]}" : $"ouvert {since}");
+        return s.DueAt is { } due ? $"{waiting} · échéance {DakarTime.ShortDay(due)}" : waiting;
+    }
+    string Duration(TimeSpan span) => span.TotalHours < 1 ? $"{Math.Max(1, (int)span.TotalMinutes)} min"
+        : span.TotalHours < 24 ? $"{(int)span.TotalHours} h" : $"{(int)span.TotalDays} j {span.Hours} h";
+}
+@if (byVersion.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='new EmptyStateModel("git-branch", "Pas encore soumis",
+            "Le circuit de validation démarre quand le rédacteur soumet le document : supérieur hiérarchique, revue HSSE, approbation finale.", Compact: true)' />
+    </div>
+}
+else
+{
+    <div class="stack stack-lg">
+        @if (Model.PendingDecision is not null)
+        {
+            <div class="callout callout--warning">
+                <icon name="list-checks" />
+                <div class="grow"><p class="callout__title">Une décision vous attend</p><p class="text-sm">@Model.PendingDecision de la version en cours.</p></div>
+                <a class="btn btn--primary btn--sm" href="/documents/@Model.Document.Id/validation">Traiter</a>
+            </div>
+        }
+        @foreach (var group in byVersion)
+        {
+            var steps = group.ToList();
+            var version = Model.Document.Versions.First(v => v.Number == group.Key);
+            var inReview = DocumentWorkflow.IsInReview(version.Status);
+            var started = steps.Select(s => s.Stage).ToHashSet();
+            <section class="card stack">
+                <div class="cluster between">
+                    <h2 class="card__title">Version @group.Key</h2>
+                    <span class="badge @Labels.StatusBadge(version.Status)">@Labels.Status(version.Status)</span>
+                </div>
+                <ol class="stepper">
+                    @foreach (var s in steps)
+                    {
+                        var state = s.CompletedAt is null ? "current"
+                            : s.Decision is WorkflowDecision.Rejected ? "rejected"
+                            : s.Decision is WorkflowDecision.ChangesRequested ? "rejected" : "done";
+                        var overdue = s.DueAt is { } due && (s.CompletedAt ?? Model.Now) > due;
+                        <li class="stepper__item stepper__item--@state">
+                            <span class="stepper__marker">
+                                @if (state == "done") { <icon name="check" size="sm" /> }
+                                else if (state == "rejected") { <icon name="x" size="sm" /> }
+                                else { <icon name="hourglass" size="sm" /> }
+                            </span>
+                            <div class="stack stack-sm">
+                                <div class="cluster cluster-sm">
+                                    <p class="stepper__title">@Labels.Stage(s.Stage)</p>
+                                    @if (s.Decision is { } decision && s.Stage != WorkflowStage.Submission)
+                                    {
+                                        <span class="badge @(decision switch { WorkflowDecision.Approved or WorkflowDecision.Published => "badge--published", WorkflowDecision.ChangesRequested => "badge--sign", WorkflowDecision.Rejected => "badge--danger", _ => "badge--review" })">@Labels.Decision(decision)</span>
+                                    }
+                                    @if (s.CompletedAt is null)
+                                    {
+                                        <span class="badge badge--review">En cours</span>
+                                    }
+                                    @if (overdue)
+                                    {
+                                        <span class="badge badge--danger">Retard SLA</span>
+                                    }
+                                </div>
+                                <p class="stepper__meta">@Meta(s)</p>
+                                @if (!string.IsNullOrWhiteSpace(s.Comment))
+                                {
+                                    <p class="stepper__note">« @s.Comment »</p>
+                                }
+                                @if (s.Checklist.Count > 0)
+                                {
+                                    <ul class="list">
+                                        @foreach (var item in s.Checklist)
+                                        {
+                                            <li class="list__item text-sm">
+                                                <icon name="@(item.Checked ? "circle-check" : "circle-x")" size="sm" class="@(item.Checked ? "text-success" : "text-danger")" />
+                                                <span class="grow">@item.Label@(item.Note is null ? "" : $" — {item.Note}")</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </li>
+                    }
+                    @if (inReview)
+                    {
+                        @foreach (var stage in reviewStages.Where(st => !started.Contains(st)))
+                        {
+                            <li class="stepper__item">
+                                <span class="stepper__marker"><icon name="circle-dot" size="sm" /></span>
+                                <div>
+                                    <p class="stepper__title">@Labels.Stage(stage)</p>
+                                    <p class="stepper__meta">@(stage == WorkflowStage.Publication ? "Automatique après l'approbation finale" : "À venir")</p>
+                                </div>
+                            </li>
+                        }
+                    }
+                </ol>
+            </section>
+        }
+    </div>
+}

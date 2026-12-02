@@ -1,0 +1,58 @@
+@model LibraryViewModel
+@{
+    ViewData["Title"] = "Documents";
+    var q = Model.Query;
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Bibliothèque</h1>
+        <p class="page-subtitle">Procédures, instructions, plans et formulaires du Terminal à conteneurs.</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a class="btn btn--primary" href="/documents/nouveau"><icon name="plus" /> Nouveau document</a>
+    }
+</header>
+
+<form class="library-toolbar" method="get" action="/documents" role="search"
+      hx-get="/documents" hx-target="#results" hx-push-url="true" hx-indicator="#results"
+      hx-trigger="submit, change, input changed delay:350ms from:#library-q">
+    <div class="library-toolbar__row">
+        <div class="input-group library-search">
+            <span class="input-group__icon"><icon name="search" /></span>
+            <input class="input" id="library-q" type="search" name="q" value="@q.Q" placeholder="Titre, code, mot-clé ou texte du document…"
+                   aria-label="Rechercher dans la bibliothèque" autocomplete="off" />
+        </div>
+        <label class="visually-hidden" for="library-type">Type</label>
+        <select class="select" id="library-type" name="type">
+            <option value="">Tous les types</option>
+            @foreach (var t in Model.Types)
+            {
+                <option value="@t.Value" selected="@(q.Type == t.Value)">@t.Label</option>
+            }
+        </select>
+        <label class="visually-hidden" for="library-dept">Département</label>
+        <select class="select" id="library-dept" name="dept">
+            <option value="">Tous les départements</option>
+            @foreach (var d in Model.Departments)
+            {
+                <option value="@d.Value" selected="@(q.Dept == d.Value)">@d.Label</option>
+            }
+        </select>
+        <label class="visually-hidden" for="library-classif">Classification</label>
+        <select class="select" id="library-classif" name="classif">
+            <option value="">Toutes classifications</option>
+            @foreach (var c in Enum.GetValues<Classification>())
+            {
+                <option value="@c" selected="@(q.Classif == c.ToString())">@Labels.Classification(c)</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn--secondary btn--sm">Filtrer</button></noscript>
+    </div>
+    <input type="hidden" name="statut" value="@q.Statut" />
+    <input type="hidden" name="vue" value="@(q.Vue == "liste" ? null : q.Vue)" />
+</form>
+
+<div id="results" aria-live="polite">
+    <partial name="_Results" model="Model" />
+</div>

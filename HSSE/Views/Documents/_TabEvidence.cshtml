@@ -1,0 +1,47 @@
+@using System.Globalization
+@model DocumentDetailViewModel
+@if (Model.Evidence.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='new EmptyStateModel("camera", "Aucune évidence",
+            "Photos terrain géolocalisées, rapports d’intervention et comptes-rendus rattachés à ce document apparaîtront ici.", Compact: true)' />
+    </div>
+}
+else
+{
+    <div class="gallery">
+        @foreach (var e in Model.Evidence)
+        {
+            <article class="card evidence">
+                <a class="evidence__media" href="/fichiers/@e.FileId" target="_blank" rel="noopener" aria-label="Ouvrir « @e.Title »">
+                    @if (e.IsImage)
+                    {
+                        <img src="/fichiers/@e.FileId" alt="@e.Title" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <icon name="@(e.ContentType == "application/pdf" ? "file-text" : "paperclip")" size="xl" />
+                    }
+                </a>
+                <div class="evidence__body">
+                    <span class="badge badge--review badge--plain">@Labels.Evidence(e.Type)</span>
+                    <h3 class="text-strong mt-1">@e.Title</h3>
+                    @if (!string.IsNullOrWhiteSpace(e.Description))
+                    {
+                        <p class="text-sm">@e.Description</p>
+                    }
+                    <p class="text-xs text-muted">@e.AuthorName · @DakarTime.DateTimeText(e.CapturedAt)</p>
+                    @if (e.Latitude is { } lat && e.Longitude is { } lon)
+                    {
+                        var latText = lat.ToString("0.00000", CultureInfo.InvariantCulture);
+                        var lonText = lon.ToString("0.00000", CultureInfo.InvariantCulture);
+                        <a class="text-xs cluster cluster-sm" href="https://www.openstreetmap.org/?mlat=@latText&mlon=@lonText#map=18/@latText/@lonText"
+                           target="_blank" rel="noopener noreferrer">
+                            <icon name="map-pin" size="sm" /> @latText, @lonText@(e.Accuracy is { } acc ? $" (± {acc:0} m)" : "")
+                        </a>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

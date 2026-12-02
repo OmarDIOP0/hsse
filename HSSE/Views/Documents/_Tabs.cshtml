@@ -1,0 +1,41 @@
+@model DocumentDetailViewModel
+@{
+    var d = Model.Document;
+    var signed = Model.Campaign is { } c ? $"{c.Rate} %" : null;
+    var tabs = new (string Key, string Label, string Icon, string? Count)[]
+    {
+        ("contenu", "Contenu", "file-text", null),
+        ("versions", "Versions", "history", Model.Versions.Count.ToString()),
+        ("workflow", "Workflow", "git-branch", null),
+        ("signatures", "Signatures", "signature", signed),
+        ("evidences", "Évidences", "camera", Model.Evidence.Count == 0 ? null : Model.Evidence.Count.ToString()),
+        ("commentaires", "Commentaires", "message-square", Model.Comments.Count == 0 ? null : Model.Comments.Count.ToString()),
+        ("historique", "Historique", "clock", null),
+    };
+    string Link(string tab) => tab == "contenu" ? $"/documents/{d.Id}" : $"/documents/{d.Id}?onglet={tab}";
+}
+<nav class="tabs" role="tablist" aria-label="Sections du document">
+    @foreach (var tab in tabs)
+    {
+        <a class="tab" role="tab" href="@Link(tab.Key)" hx-get="@Link(tab.Key)" hx-target="#tab-region" hx-push-url="true"
+           hx-indicator="#tab-region" aria-selected="@(Model.Tab == tab.Key ? "true" : "false")" aria-controls="tab-panel">
+            <icon name="@tab.Icon" size="sm" /> @tab.Label
+            @if (tab.Count is not null)
+            {
+                <span class="tab__count num">@tab.Count</span>
+            }
+        </a>
+    }
+</nav>
+<section id="tab-panel" class="tab-panel" role="tabpanel">
+    @switch (Model.Tab)
+    {
+        case "versions": <partial name="_TabVersions" model="Model" /> break;
+        case "workflow": <partial name="_TabWorkflow" model="Model" /> break;
+        case "signatures": <partial name="_TabSignatures" model="Model" /> break;
+        case "evidences": <partial name="_TabEvidence" model="Model" /> break;
+        case "commentaires": <partial name="_TabComments" model="Model" /> break;
+        case "historique": <partial name="_TabHistory" model="Model" /> break;
+        default: <partial name="_TabContent" model="Model" /> break;
+    }
+</section>
