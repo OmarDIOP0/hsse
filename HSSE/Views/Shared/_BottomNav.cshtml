@@ -5,7 +5,6 @@
 @{
     var toSign = await Reading.PendingCountAsync();
     var items = (await Navigation.VisibleAsync()).Where(i => i.BottomNavLabel is not null).ToList();
-    var controller = ViewContext.RouteData.Values["controller"] as string;
     // Le « + » central : ajouter une évidence (tout le personnel), créer un document (rédacteurs).
     var showFab = true;
     var fabIndex = Math.Min(2, items.Count);
@@ -20,8 +19,8 @@
             </span>
         }
         var item = items[i];
-        <a class="bottom-nav__link" href="@Url.Action(item.Action, item.Controller)"
-           aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+        <a class="bottom-nav__link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
+           aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
             <icon name="@(item.Key == "profile" ? "user" : item.Icon)" size="lg" />
             <span>@item.BottomNavLabel</span>
             @if (item.Key == "to-sign" && toSign > 0)

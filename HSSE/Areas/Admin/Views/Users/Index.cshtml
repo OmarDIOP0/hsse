@@ -1,0 +1,51 @@
+@model UsersViewModel
+@{
+    ViewData["Title"] = "Utilisateurs";
+    ViewData["Parent"] = "Administration";
+    ViewData["ParentUrl"] = "/admin";
+    var q = Model.Query;
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Utilisateurs</h1>
+        <p class="page-subtitle">Comptes du personnel, rattachement hiérarchique et rôles. Le supérieur hiérarchique reçoit les documents soumis pour validation.</p>
+    </div>
+    <div class="cluster cluster-sm">
+        <a class="btn btn--secondary" href="/admin/roles"><icon name="shield-check" /> Rôles et droits</a>
+        <a class="btn btn--primary" href="/admin/utilisateurs/nouveau"><icon name="plus" /> Nouveau compte</a>
+    </div>
+</header>
+
+<form class="library-toolbar" method="get" action="/admin/utilisateurs" role="search"
+      hx-get="/admin/utilisateurs" hx-target="#users-results" hx-push-url="true" hx-indicator="#users-results"
+      hx-trigger="submit, change, input changed delay:350ms from:#users-q">
+    <div class="library-toolbar__row">
+        <div class="input-group library-search">
+            <span class="input-group__icon"><icon name="search" /></span>
+            <input class="input" id="users-q" type="search" name="q" value="@q.Q" placeholder="Nom, matricule ou e-mail…"
+                   aria-label="Rechercher un compte" autocomplete="off" />
+        </div>
+        <label class="visually-hidden" for="users-dept">Département</label>
+        <select class="select" id="users-dept" name="dept">
+            <option value="">Tous les départements</option>
+            @foreach (var d in Model.Departments)
+            {
+                <option value="@d.Value" selected="@(q.Dept == d.Value)">@d.Label</option>
+            }
+        </select>
+        <label class="visually-hidden" for="users-role">Rôle</label>
+        <select class="select" id="users-role" name="role">
+            <option value="">Tous les rôles</option>
+            @foreach (var r in Roles.All)
+            {
+                <option value="@r" selected="@(q.Role == r)">@Roles.Label(r)</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn--secondary btn--sm">Filtrer</button></noscript>
+    </div>
+    <input type="hidden" name="statut" value="@q.Statut" />
+</form>
+
+<div id="users-results" aria-live="polite">
+    <partial name="_Results" model="Model" />
+</div>

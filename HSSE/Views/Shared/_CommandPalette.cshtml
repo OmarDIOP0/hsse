@@ -4,7 +4,7 @@
 @inject HSSE.Services.CurrentUser Me
 @{
     var entries = (await Navigation.VisibleAsync())
-        .Select(i => new PaletteEntry(i.Label, "Pages", i.Icon, Url.Action(i.Action, i.Controller), i.Keywords))
+        .Select(i => new PaletteEntry(i.Label, "Pages", i.Icon, Url.Action(i.Action, i.Controller, i.RouteValues), i.Keywords))
         .Concat(Me.CanAuthor
             ? new[] { new PaletteEntry("Nouveau document", "Actions", "file-plus", "/documents/nouveau", "créer rédiger modèle") }
             : Array.Empty<PaletteEntry>())

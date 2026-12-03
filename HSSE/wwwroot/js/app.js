@@ -170,6 +170,21 @@
     }
   }, true);
 
+  // Bouton « Copier » : data-copy="#id-du-champ".
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy]");
+    if (!button) return;
+    const source = document.querySelector(button.dataset.copy);
+    if (!source) return;
+    try {
+      await navigator.clipboard.writeText(source.value ?? source.textContent ?? "");
+      DocuFlow.toast("Copié dans le presse-papiers.");
+    } catch {
+      source.select?.();
+      DocuFlow.toast("Copie impossible : sélectionnez le texte puis Ctrl C.", { tone: "danger" });
+    }
+  });
+
   // « Page précédente » sans URL javascript: (interdite par la CSP).
   document.addEventListener("click", (event) => {
     const back = event.target.closest("[data-history-back]");

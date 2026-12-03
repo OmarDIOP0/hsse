@@ -1,0 +1,272 @@
+@model UserFormViewModel
+@{
+    var f = Model.Form;
+    ViewData["Title"] = Model.IsNew ? "Nouveau compte" : Model.FullName;
+    ViewData["Parent"] = "Utilisateurs";
+    ViewData["ParentUrl"] = "/admin/utilisateurs";
+    var action = Model.IsNew ? "/admin/utilisateurs/nouveau" : $"/admin/utilisateurs/{Model.Id}";
+    var selfAdmin = Model.IsSelf && f.Roles.Contains(Roles.SuperAdmin);
+}
+<header class="page-header">
+    <div class="cluster">
+        @if (!Model.IsNew)
+        {
+            <avatar name="@Model.FullName" size="lg" />
+        }
+        <div>
+            <h1 class="page-title">@(Model.IsNew ? "Nouveau compte" : Model.FullName)</h1>
+            <p class="page-subtitle">
+                @if (Model.IsNew)
+                {
+                    @:Un mot de passe provisoire est généré à la création : vous le transmettez à la personne.
+                }
+                else
+                {
+                    <span class="mono">@f.EmployeeNumber</span>@(Model.IsSelf ? " · votre compte" : "")
+                }
+            </p>
+        </div>
+    </div>
+</header>
+
+@if (Model.TemporaryPassword is not null)
+{
+    <div class="callout callout--warning mb-2" role="alert">
+        <icon name="key-round" />
+        <div class="stack stack-sm grow">
+            <p class="callout__title">Mot de passe provisoire de @Model.FullName</p>
+            <p class="text-sm">Il ne sera plus affiché. Transmettez-le de vive voix (jamais par e-mail) et demandez à la personne de le changer depuis son profil dès sa première connexion. Identifiant : <strong class="mono">@f.EmployeeNumber</strong>.</p>
+            <div class="input-group input-group--action">
+                <input class="input mono" id="temp-password" value="@Model.TemporaryPassword" readonly aria-label="Mot de passe provisoire" />
+                <button type="button" class="btn btn--secondary btn--sm input-group__action" data-copy="#temp-password"><icon name="copy" size="sm" /> Copier</button>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="layout-aside">
+    <form method="post" action="@action" class="stack stack-lg" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="callout callout--danger" role="alert"></div>
+
+        <section class="card stack" aria-labelledby="ident-title">
+            <h2 id="ident-title" class="card__title">Identité</h2>
+            <div class="grid-2">
+                <div class="field">
+                    <label class="field__label" asp-for="Form.FirstName"></label>
+                    <input class="input" asp-for="Form.FirstName" autocomplete="off" />
+                    <span class="field__error" asp-validation-for="Form.FirstName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.LastName"></label>
+                    <input class="input" asp-for="Form.LastName" autocomplete="off" />
+                    <span class="field__error" asp-validation-for="Form.LastName"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.EmployeeNumber"></label>
+                    <input class="input mono" asp-for="Form.EmployeeNumber" autocomplete="off" placeholder="DKR0123" />
+                    <span class="field__hint">Identifiant de connexion.</span>
+                    <span class="field__error" asp-validation-for="Form.EmployeeNumber"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.Email"></label>
+                    <input class="input" asp-for="Form.Email" type="email" autocomplete="off" placeholder="prenom.nom@dpworld.com" />
+                    <span class="field__error" asp-validation-for="Form.Email"></span>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.PhoneNumber"></label>
+                    <input class="input" asp-for="Form.PhoneNumber" type="tel" autocomplete="off" placeholder="+221 …" />
+                    <span class="field__error" asp-validation-for="Form.PhoneNumber"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card stack" aria-labelledby="org-title">
+            <div>
+                <h2 id="org-title" class="card__title">Rattachement</h2>
+                <p class="text-sm text-muted">Le département règle l'accès aux documents « Restreint » ; le supérieur hiérarchique valide les documents soumis.</p>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label class="field__label" asp-for="Form.DepartmentId"></label>
+                    <select class="select" asp-for="Form.DepartmentId">
+                        <option value="">Aucun</option>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <option value="@d.Value" selected="@(d.Value == f.DepartmentId?.ToString())">@d.Label</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Form.JobFunctionId"></label>
+                    <select class="select" asp-for="Form.JobFunctionId">
+                        <option value="">Aucune</option>
+                        @foreach (var fn in Model.Functions)
+                        {
+                            <option value="@fn.Value" selected="@(fn.Value == f.JobFunctionId?.ToString())">@fn.Label</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Form.ManagerId"></label>
+                <select class="select" asp-for="Form.ManagerId">
+                    <option value="">Aucun</option>
+                    @foreach (var m in Model.Managers)
+                    {
+                        <option value="@m.Value" selected="@(m.Value == f.ManagerId)">@m.Label</option>
+                    }
+                </select>
+                @if (Model.DirectReports > 0)
+                {
+                    <span class="field__hint">@Model.DirectReports @(Model.DirectReports > 1 ? "personnes dépendent" : "personne dépend") de ce compte.</span>
+                }
+            </div>
+        </section>
+
+        <section class="card stack" aria-labelledby="roles-title">
+            <div class="cluster between">
+                <div>
+                    <h2 id="roles-title" class="card__title">Rôles</h2>
+                    <p class="text-sm text-muted">Cumulables : les droits s'additionnent.</p>
+                </div>
+                <a class="text-sm" href="/admin/roles">Voir la matrice des droits</a>
+            </div>
+            <fieldset class="role-picker">
+                <legend class="visually-hidden">Rôles du compte</legend>
+                @foreach (var role in Roles.All)
+                {
+                    var locked = role == Roles.Employee || (role == Roles.SuperAdmin && selfAdmin);
+                    var isChecked = role == Roles.Employee || f.Roles.Contains(role);
+                    <label class="role-option @(role == Roles.SuperAdmin ? "role-option--danger" : "")">
+                        <input type="checkbox" name="@(locked ? null : "Form.Roles")" value="@role" checked="@isChecked" disabled="@locked" />
+                        <span class="role-option__text">
+                            <span class="role-option__title">@Roles.Label(role)</span>
+                            <span class="role-option__hint">
+                                @(role == Roles.Employee ? "Rôle de base de tout le personnel." : Roles.Description(role))
+                                @if (role == Roles.SuperAdmin && selfAdmin) { <br /><em>Vous ne pouvez pas retirer votre propre rôle Super-admin.</em> }
+                            </span>
+                        </span>
+                    </label>
+                    @if (locked && isChecked)
+                    {
+                        <input type="hidden" name="Form.Roles" value="@role" />
+                    }
+                }
+            </fieldset>
+        </section>
+
+        <section class="card stack" aria-labelledby="state-title">
+            <h2 id="state-title" class="card__title">État du compte</h2>
+            @if (Model.IsSelf)
+            {
+                <p class="text-sm text-muted">Vous ne pouvez pas désactiver votre propre compte.</p>
+                <input type="hidden" name="Form.IsActive" value="true" />
+            }
+            else
+            {
+                <label class="switch">
+                    <span class="switch__text">
+                        <span class="switch__title">Compte actif</span>
+                        <span class="switch__hint">Désactivé : connexion refusée et sessions ouvertes fermées dans la minute. L'historique (signatures, validations) est conservé.</span>
+                    </span>
+                    <input type="checkbox" role="switch" name="Form.IsActive" value="true" checked="@f.IsActive" />
+                </label>
+                <input type="hidden" name="Form.IsActive" value="false" />
+                @if (Model.PendingSteps > 0)
+                {
+                    <div class="callout callout--warning">
+                        <icon name="triangle-alert" />
+                        <p class="text-sm">@Model.PendingSteps @(Model.PendingSteps > 1 ? "validations en attente lui sont assignées" : "validation en attente lui est assignée"). Avant de désactiver ce compte, faites-les traiter ou déléguer.</p>
+                    </div>
+                }
+            }
+        </section>
+
+        <div class="cluster end">
+            <a class="btn btn--ghost" href="/admin/utilisateurs">Annuler</a>
+            <button type="submit" class="btn btn--primary"><icon name="save" /> @(Model.IsNew ? "Créer le compte" : "Enregistrer")</button>
+        </div>
+    </form>
+
+    @if (!Model.IsNew)
+    {
+        <aside class="stack sticky-aside" aria-label="Informations du compte">
+            <section class="card stack stack-sm">
+                <h2 class="card__title">Compte</h2>
+                <div class="cluster cluster-sm">
+                    @if (f.IsActive)
+                    {
+                        <span class="badge badge--published">Actif</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge--obsolete">Désactivé</span>
+                    }
+                    @if (Model.IsLocked)
+                    {
+                        <span class="badge badge--danger">Verrouillé</span>
+                    }
+                    <span class="badge @(Model.HasPin ? "badge--published" : "badge--draft")">PIN @(Model.HasPin ? "défini" : "non défini")</span>
+                </div>
+                <dl class="side-facts">
+                    <div><dt>Dernière connexion</dt><dd>@(Model.LastSignIn is { } at ? DakarTime.DateTimeText(at) : "Jamais")</dd></div>
+                    @if (Model.CreatedAt is { } created)
+                    {
+                        <div><dt>Créé le</dt><dd>@DakarTime.LongDate(created)</dd></div>
+                    }
+                    @if (Model.IsLocked && Model.LockoutEnd is { } until)
+                    {
+                        <div><dt>Verrouillé jusqu'à</dt><dd>@DakarTime.DateTimeText(until.UtcDateTime)</dd></div>
+                    }
+                </dl>
+            </section>
+
+            @if (!Model.IsSelf)
+            {
+                <section class="card stack stack-sm">
+                    <h2 class="card__title">Accès</h2>
+                    @if (Model.IsLocked)
+                    {
+                        <form method="post" action="/admin/utilisateurs/@Model.Id/deverrouiller">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn--secondary btn--block"><icon name="lock" /> Déverrouiller</button>
+                        </form>
+                    }
+                    <form method="post" action="/admin/utilisateurs/@Model.Id/mot-de-passe"
+                          data-confirm="Générer un nouveau mot de passe provisoire pour @Model.FullName ? L'actuel ne fonctionnera plus et ses sessions seront fermées.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn--secondary btn--block"><icon name="key-round" /> Réinitialiser le mot de passe</button>
+                    </form>
+                    <p class="text-xs text-muted">Après 5 échecs de connexion, le compte se verrouille 15 minutes.</p>
+                </section>
+            }
+
+            <section class="card stack stack-sm">
+                <div class="cluster between">
+                    <h2 class="card__title">Activité récente</h2>
+                    <a class="text-sm" href="/audit?utilisateur=@Uri.EscapeDataString(Model.FullName)">Tout voir</a>
+                </div>
+                @if (Model.RecentActivity.Count == 0)
+                {
+                    <partial name="_EmptyState" model='new EmptyStateModel("history", "Aucune activité", "Aucune action enregistrée pour ce compte.", Compact: true)' />
+                }
+                else
+                {
+                    <ol class="timeline">
+                        @foreach (var a in Model.RecentActivity)
+                        {
+                            <li class="timeline__item">
+                                <span class="timeline__icon"><icon name="circle-dot" size="sm" /></span>
+                                <div>
+                                    <p class="timeline__text">@a.Summary</p>
+                                    <p class="timeline__time">@DakarTime.Relative(a.OccurredAt)@(a.UserName is not null && a.UserId != Model.Id ? $" · par {a.UserName}" : "")</p>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        </aside>
+    }
+</div>

@@ -50,6 +50,10 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
 
+// Rôles, département et désactivation pris en compte dans la minute (claims régénérés,
+// sessions d'un compte désactivé ou réinitialisé fermées).
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "docuflow.auth";
@@ -87,6 +91,7 @@ builder.Services.AddScoped<HSSE.Services.Workflow.DelegationService>();
 builder.Services.AddScoped<HSSE.Services.Reading.ReadingService>();
 builder.Services.AddScoped<HSSE.Services.Evidences.EvidenceService>();
 builder.Services.AddScoped<HSSE.Services.Reports.DashboardService>();
+builder.Services.AddScoped<HSSE.Services.Admin.UserAdminService>();
 builder.Services.AddScoped<HSSE.Services.Reports.ReportsService>();
 builder.Services.AddSingleton<HSSE.Services.Reports.IPdfExportService, HSSE.Services.Reports.QuestPdfExportService>();
 

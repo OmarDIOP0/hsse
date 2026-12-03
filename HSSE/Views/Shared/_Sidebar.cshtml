@@ -5,7 +5,6 @@
 @{
     var toSign = await Reading.PendingCountAsync();
     var items = await Navigation.VisibleAsync();
-    var controller = ViewContext.RouteData.Values["controller"] as string;
     var fullName = User.Get(AppClaims.FullName);
     var role = Roles.Primary(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
 }
@@ -18,8 +17,8 @@
         <span class="sidebar__heading eyebrow">Menu</span>
         @foreach (var item in items.Where(i => i.Area == NavArea.Main))
         {
-            <a class="nav-link" href="@Url.Action(item.Action, item.Controller)"
-               aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+            <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
+               aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
                 <icon name="@item.Icon" />
                 <span>@item.Label</span>
                 @if (item.Key == "to-sign" && toSign > 0)
@@ -33,13 +32,13 @@
     <div class="sidebar__footer">
         @foreach (var item in items.Where(i => i.Area == NavArea.Footer))
         {
-            <a class="nav-link" href="@Url.Action(item.Action, item.Controller)"
-               aria-current="@(NavigationService.IsActive(item, controller) ? "page" : null)">
+            <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
+               aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
                 <icon name="@item.Icon" />
                 <span>@item.Label</span>
             </a>
         }
-        <form method="post" asp-controller="Account" asp-action="Logout">
+        <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
             <button type="submit" class="nav-link w-full">
                 <icon name="log-out" />
                 <span>Déconnexion</span>

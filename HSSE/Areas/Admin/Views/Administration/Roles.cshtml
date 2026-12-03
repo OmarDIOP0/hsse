@@ -1,0 +1,89 @@
+@model RolesMatrixViewModel
+@{
+    ViewData["Title"] = "Rôles et droits";
+    ViewData["Parent"] = "Administration";
+    ViewData["ParentUrl"] = "/admin";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Rôles et droits</h1>
+        <p class="page-subtitle">Un compte peut cumuler plusieurs rôles : ses droits s'additionnent. Tout le personnel a au moins le rôle Employé.</p>
+    </div>
+    @if (Model.CanManageUsers)
+    {
+        <a class="btn btn--primary" href="/admin/utilisateurs"><icon name="users" /> Attribuer des rôles</a>
+    }
+</header>
+
+<div class="stack stack-lg">
+    <section aria-labelledby="roles-title" class="stack">
+        <h2 id="roles-title" class="section-title">Les @Roles.All.Count rôles</h2>
+        <div class="grid-auto" style="--min: 260px">
+            @foreach (var role in Roles.All)
+            {
+                var count = Model.Members.TryGetValue(role, out var n) ? n : 0;
+                <article class="card stack stack-sm">
+                    <div class="cluster between">
+                        <span class="badge badge--review">@Roles.Label(role)</span>
+                        @if (Model.CanManageUsers)
+                        {
+                            <a class="text-sm num" href="/admin/utilisateurs?role=@role&statut=actifs">@count @(count > 1 ? "personnes" : "personne")</a>
+                        }
+                        else
+                        {
+                            <span class="text-sm text-muted num">@count @(count > 1 ? "personnes" : "personne")</span>
+                        }
+                    </div>
+                    <p class="text-sm">@Roles.Description(role)</p>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section aria-labelledby="matrix-title" class="stack">
+        <h2 id="matrix-title" class="section-title">Matrice des droits</h2>
+        <div class="table-wrap role-matrix">
+            <table class="table">
+                <caption class="visually-hidden">Droits accordés par chaque rôle</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Droit</th>
+                        @foreach (var role in Roles.All)
+                        {
+                            <th scope="col" class="role-matrix__role"><span>@Roles.Label(role)</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cap in Model.Capabilities)
+                    {
+                        <tr>
+                            <th scope="row" class="role-matrix__cap">
+                                <span class="text-strong">@cap.Label</span>
+                                @if (cap.Note is not null)
+                                {
+                                    <span class="text-xs text-muted">@cap.Note</span>
+                                }
+                            </th>
+                            @foreach (var role in Roles.All)
+                            {
+                                var has = cap.Roles.Contains(role);
+                                <td class="role-matrix__cell">
+                                    @if (has)
+                                    {
+                                        <span class="role-matrix__yes"><icon name="check" size="sm" label="Oui" /></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="role-matrix__no" role="img" aria-label="Non">–</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-muted">L'accès à un document dépend aussi de sa classification : « Public interne » pour tout le personnel, « Restreint » pour le département propriétaire et la population ciblée, « Confidentiel » pour la population ciblée uniquement.</p>
+    </section>
+</div>

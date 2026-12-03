@@ -1,0 +1,86 @@
+@model UsersViewModel
+@{
+    var active = Model.Query.Statut is "inactifs" or "verrouilles" or "tous" ? Model.Query.Statut : "actifs";
+    var chips = new[]
+    {
+        (Key: "actifs", Label: "Actifs", Count: Model.Counts.Active),
+        (Key: "verrouilles", Label: "Verrouillés", Count: Model.Counts.Locked),
+        (Key: "inactifs", Label: "Désactivés", Count: Model.Counts.Inactive),
+        (Key: "tous", Label: "Tous", Count: Model.Counts.All),
+    };
+}
+<div class="cluster between mb-2">
+    <div class="chips" role="group" aria-label="Filtrer par état du compte">
+        @foreach (var chip in chips)
+        {
+            <a class="chip" href="@Model.StatusUrl(chip.Key)" hx-get="@Model.StatusUrl(chip.Key)" hx-target="#users-results" hx-push-url="true"
+               aria-pressed="@(chip.Key == active ? "true" : "false")">
+                @chip.Label <span class="chip__count num">(@chip.Count)</span>
+            </a>
+        }
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card"><partial name="_EmptyState" model='new EmptyStateModel("users", "Aucun compte", "Aucun compte ne correspond à ces filtres.", Compact: true)' /></div>
+}
+else
+{
+    <div class="table-wrap table-wrap--cards">
+        <table class="table table--cards">
+            <thead>
+                <tr>
+                    <th scope="col">Personne</th>
+                    <th scope="col">Département</th>
+                    <th scope="col">Rôles</th>
+                    <th scope="col">Dernière connexion</th>
+                    <th scope="col"><span class="visually-hidden">Ouvrir</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Items)
+                {
+                    var shown = u.Roles.Where(r => r != Roles.Employee).ToList();
+                    <tr>
+                        <td data-label="">
+                            <div class="cluster cluster-sm nowrap">
+                                <avatar name="@u.FullName" size="sm" />
+                                <div>
+                                    <a class="text-strong" href="/admin/utilisateurs/@u.Id">@u.FullName</a>
+                                    <div class="text-xs text-muted"><span class="mono">@u.EmployeeNumber</span>@(u.JobFunction is null ? "" : $" · {u.JobFunction}")</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Département">@(u.Department ?? "—")</td>
+                        <td data-label="Rôles">
+                            <div class="cluster cluster-sm">
+                                @if (!u.IsActive)
+                                {
+                                    <span class="badge badge--obsolete">Désactivé</span>
+                                }
+                                @if (u.IsLocked)
+                                {
+                                    <span class="badge badge--danger">Verrouillé</span>
+                                }
+                                @if (shown.Count == 0)
+                                {
+                                    <span class="badge badge--draft">@Roles.Label(Roles.Employee)</span>
+                                }
+                                @foreach (var r in shown)
+                                {
+                                    <span class="badge @(r == Roles.SuperAdmin ? "badge--danger" : "badge--review")">@Roles.Label(r)</span>
+                                }
+                            </div>
+                        </td>
+                        <td data-label="Dernière connexion" class="nowrap-cell">@(u.LastSignIn is { } at ? DakarTime.Relative(at) : "Jamais")</td>
+                        <td data-label="" class="nowrap-cell">
+                            <a class="btn btn--ghost btn--sm" href="/admin/utilisateurs/@u.Id" aria-label="Modifier @u.FullName"><icon name="pencil" size="sm" /> Modifier</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pager" model='new PagerModel(Model.Paging, p => Model.Url(p), "users-results", "comptes")' />
+}

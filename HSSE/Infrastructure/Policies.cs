@@ -16,6 +16,9 @@ public static class Policies
     public const string DocumentControl = nameof(DocumentControl);
     public const string Audit = nameof(Audit);
     public const string Administration = nameof(Administration);
+
+    /// <summary>Accès à l'espace d'administration (gestion documentaire + super-admin).</summary>
+    public const string AdminArea = nameof(AdminArea);
     public const string Steering = nameof(Steering);
     public const string DesignSystem = nameof(DesignSystem);
 
@@ -29,6 +32,7 @@ public static class Policies
             .AddPolicy(DocumentControl, p => p.RequireRole(Roles.DocumentController, Roles.SuperAdmin))
             .AddPolicy(Audit, p => p.RequireRole(Roles.Auditor, Roles.DocumentController, Roles.SuperAdmin))
             .AddPolicy(Administration, p => p.RequireRole(Roles.SuperAdmin))
+            .AddPolicy(AdminArea, p => p.RequireRole(Roles.DocumentController, Roles.SuperAdmin))
             // Tableau de bord de pilotage : managers, HSSE, contrôle documentaire, audit, direction.
             .AddPolicy(Steering, p => p.RequireRole(
                 Roles.LineValidator, Roles.HsseReviewer, Roles.Approver,

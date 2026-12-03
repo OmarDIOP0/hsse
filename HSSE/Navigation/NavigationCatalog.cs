@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using HSSE.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
 
 namespace HSSE.Navigation;
 
@@ -26,7 +27,12 @@ public sealed record NavItem(
     NavArea Area = NavArea.Main,
     string? Policy = null,
     string? BottomNavLabel = null,
-    string Keywords = "");
+    string Keywords = "",
+    string? RouteArea = null)
+{
+    /// <summary>Valeurs de route du lien (la zone est toujours explicite pour ne pas hériter de celle de la page).</summary>
+    public object RouteValues => new { area = RouteArea ?? string.Empty };
+}
 
 public static class NavigationCatalog
 {
@@ -46,6 +52,8 @@ public static class NavigationCatalog
             Keywords: "exports pdf excel registre liste maîtresse"),
         new("audit", "Journal d'audit", "scroll-text", "Audit", "Index", Policy: Policies.Audit,
             Keywords: "traçabilité historique actions connexions"),
+        new("admin", "Administration", "user-round-cog", "Administration", "Index", Policy: Policies.AdminArea,
+            Keywords: "utilisateurs rôles droits comptes matrice gestion", RouteArea: "Admin"),
         new("notifications", "Notifications", "bell", "Notifications", "Index",
             Keywords: "alertes rappels cloche messages"),
         new("design-system", "Design system", "layers", "DesignSystem", "Index", Policy: Policies.DesignSystem,
@@ -76,6 +84,12 @@ public sealed class NavigationService(IAuthorizationService authorization, IHttp
         return _visible = list;
     }
 
-    public static bool IsActive(NavItem item, string? controller) =>
-        string.Equals(item.Controller, controller, StringComparison.OrdinalIgnoreCase);
+    public static bool IsActive(NavItem item, RouteValueDictionary route)
+    {
+        var area = route["area"] as string;
+        // Une entrée de zone (Administration) est active sur toutes les pages de la zone.
+        if (item.RouteArea is not null) return string.Equals(item.RouteArea, area, StringComparison.OrdinalIgnoreCase);
+        return string.IsNullOrEmpty(area)
+               && string.Equals(item.Controller, route["controller"] as string, StringComparison.OrdinalIgnoreCase);
+    }
 }

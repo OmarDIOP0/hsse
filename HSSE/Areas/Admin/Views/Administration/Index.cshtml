@@ -1,0 +1,30 @@
+@model AdminHubViewModel
+@{
+    ViewData["Title"] = "Administration";
+}
+<header class="page-header">
+    <div>
+        <h1 class="page-title">Administration</h1>
+        <p class="page-subtitle">Comptes, rôles et traçabilité de DocuFlow.</p>
+    </div>
+</header>
+
+<div class="grid-auto" style="--min: 260px">
+    @foreach (var card in Model.Cards)
+    {
+        <a class="card card--interactive folder tone-@card.Tone" href="@card.Url">
+            <div class="folder__head">
+                <span class="folder__icon"><icon name="@card.Icon" /></span>
+                <div class="grow">
+                    <h2 class="folder__name">@card.Title</h2>
+                    @if (card.Meta is not null)
+                    {
+                        <p class="folder__count num">@card.Meta</p>
+                    }
+                </div>
+                <icon name="chevron-right" class="text-muted" />
+            </div>
+            <p class="text-sm text-muted">@card.Text</p>
+        </a>
+    }
+</div>
