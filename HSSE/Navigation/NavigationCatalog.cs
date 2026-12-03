@@ -84,6 +84,10 @@ public sealed class NavigationService(IAuthorizationService authorization, IHttp
         return _visible = list;
     }
 
+    /// <summary>Pages absentes de la barre basse mobile (Pilotage, Administration…) : proposées dans le menu du compte et le Profil.</summary>
+    public async Task<IReadOnlyList<NavItem>> MoreAsync() =>
+        (await VisibleAsync()).Where(i => i.Area == NavArea.Main && i.BottomNavLabel is null).ToList();
+
     public static bool IsActive(NavItem item, RouteValueDictionary route)
     {
         var area = route["area"] as string;

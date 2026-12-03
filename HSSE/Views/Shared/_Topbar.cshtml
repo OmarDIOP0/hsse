@@ -2,7 +2,9 @@
 @using Microsoft.EntityFrameworkCore
 @inject HSSE.Data.AppDbContext Db
 @inject HSSE.Services.CurrentUser Me
+@inject HSSE.Navigation.NavigationService Navigation
 @{
+    var more = await Navigation.MoreAsync();
     var unread = await Db.Notifications.CountAsync(n => n.UserId == Me.Id && n.ReadAt == null);
     var title = ViewData["Title"] as string ?? "Accueil";
     var parent = ViewData["Parent"] as string;
@@ -77,6 +79,15 @@
                     <div class="text-sm text-muted">@(role is null ? "Employé" : Roles.Label(role))</div>
                 </div>
                 <div class="menu__sep"></div>
+                @* Mobile : la barre basse n'a que 4 entrées, les autres pages sont ici. *@
+                @foreach (var item in more)
+                {
+                    <a class="menu__item mobile-only" role="menuitem" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"><icon name="@item.Icon" /> @item.Label</a>
+                }
+                @if (more.Count > 0)
+                {
+                    <div class="menu__sep mobile-only"></div>
+                }
                 <a class="menu__item" role="menuitem" href="/profil"><icon name="user" /> Profil et préférences</a>
                 <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
                     <button type="submit" class="menu__item menu__item--danger" role="menuitem">

@@ -1,5 +1,7 @@
 @model ProfileViewModel
+@inject HSSE.Navigation.NavigationService Navigation
 @{
+    var more = await Navigation.MoreAsync();
     ViewData["Title"] = "Profil et préférences";
     var themes = new[]
     {
@@ -17,6 +19,25 @@
 
 <div class="layout-aside">
     <div class="stack stack-lg">
+        @if (more.Count > 0)
+        {
+            @* Mobile : accès aux pages qui ne tiennent pas dans la barre basse (sur desktop, elles sont dans la barre latérale). *@
+            <section class="card stack mobile-only" aria-labelledby="more-title">
+                <h2 id="more-title" class="card__title">Plus</h2>
+                <ul class="list">
+                    @foreach (var item in more)
+                    {
+                        <li class="list__item">
+                            <a class="list__link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)">
+                                <span class="tile-icon"><icon name="@item.Icon" /></span>
+                                <span class="list__main"><span class="list__title">@item.Label</span></span>
+                                <icon name="chevron-right" class="text-muted" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
         <section class="card stack" aria-labelledby="appearance-title">
             <div>
                 <h2 id="appearance-title" class="card__title">Apparence</h2>
