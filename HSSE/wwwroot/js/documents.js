@@ -262,14 +262,16 @@
     });
 
     /* --- Navigation entre sections --- */
-    const links = new Map([...document.querySelectorAll(".editor-nav__link")].map((a) => [a.getAttribute("href").slice(1), a]));
+    // Deux sommaires : barre latérale (desktop) et menu repliable (mobile).
+    const links = [...document.querySelectorAll(".editor-nav__link")].filter((a) => a.getAttribute("href").startsWith("#"));
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        links.forEach((a) => a.classList.remove("is-active"));
-        links.get(entry.target.id)?.classList.add("is-active");
+        links.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === `#${entry.target.id}`));
       });
     }, { rootMargin: "-140px 0px -60% 0px" });
+    // Mobile : le sommaire se referme après le choix d'une section.
+    document.querySelectorAll(".editor-toc a").forEach((a) => a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")));
     document.querySelectorAll(".editor-section").forEach((s) => observer.observe(s));
 
     /* --- Enregistrement automatique toutes les 10 s, et avant de partir --- */

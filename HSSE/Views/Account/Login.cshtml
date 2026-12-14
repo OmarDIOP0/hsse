@@ -26,6 +26,16 @@
                 <p class="page-subtitle">Terminal à conteneurs de Dakar · HSSE</p>
             </div>
 
+            @* Mobile : le panneau visuel de gauche n'est pas affiché, on reprend son message ici. *@
+            <div class="stack stack-sm mobile-only">
+                <p class="text-sm text-muted">Rédigez, faites valider, publiez et faites signer vos procédures HSSE, avec une trace complète pour chaque audit.</p>
+                <ul class="cluster cluster-sm" style="list-style: none; padding: 0">
+                    <li class="badge badge--plain badge--review"><icon name="shield-check" size="sm" /> ISO 45001 · 14001 · 9001</li>
+                    <li class="badge badge--plain badge--review"><icon name="signature" size="sm" /> Signature de lecture</li>
+                    <li class="badge badge--plain badge--review"><icon name="wifi-off" size="sm" /> Hors ligne</li>
+                </ul>
+            </div>
+
             <div asp-validation-summary="ModelOnly" class="callout callout--danger" role="alert"></div>
 
             <input type="hidden" asp-for="ReturnUrl" />

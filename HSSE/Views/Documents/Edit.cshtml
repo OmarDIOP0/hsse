@@ -15,7 +15,7 @@
             <span class="text-xs text-muted"><span class="mono">@d.Code</span> · v@(v.Number) · @Labels.Status(v.Status)</span>
         </div>
         <span id="save-state" class="save-state" role="status" aria-live="polite"><icon name="cloud" size="sm" /><span>Aucune modification</span></span>
-        <button type="button" class="btn btn--secondary btn--sm desktop-only" id="save-now"><icon name="save" size="sm" /> Enregistrer</button>
+        <button type="button" class="btn btn--secondary btn--sm" id="save-now" aria-label="Enregistrer"><icon name="save" size="sm" /> <span class="hide-xs">Enregistrer</span></button>
     </header>
 
     <div class="editor-body">
@@ -47,6 +47,20 @@
                     </div>
                 </div>
             }
+
+<details class="card card--flush editor-toc mobile-only">
+                <summary class="editor-toc__summary"><icon name="list" size="sm" /> Sections du document <icon name="chevron-down" size="sm" /></summary>
+                <nav class="editor-toc__links" aria-label="Sections du document (mobile)">
+                    @{ var m = 2; }
+                    <a class="editor-nav__link" href="#section-cartouche"><span class="editor-nav__num">1</span> Cartouche</a>
+            @foreach (var s in Model.Sections)
+            {
+                <a class="editor-nav__link" href="#section-@s.Key"><span class="editor-nav__num">@(m++)</span> @s.Title@(s.Required ? " *" : "")</a>
+            }
+            <a class="editor-nav__link" href="#section-changes"><span class="editor-nav__num">@m</span> Révision</a>
+                    <a class="editor-nav__link" href="/documents/@d.Id/proprietes"><icon name="sliders-horizontal" size="sm" /> Propriétés</a>
+                </nav>
+            </details>
 
             <div class="toolbar" role="toolbar" aria-label="Mise en forme">
                 <button type="button" class="toolbar__btn" data-cmd="undo" aria-label="Annuler"><icon name="undo-2" size="sm" /></button>

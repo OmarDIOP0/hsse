@@ -342,7 +342,11 @@ progress.progress__native::-moz-progress-bar { background: var(--brand-500); bor
 .hstepper__item--current { color: var(--ink-900); }
 .hstepper__item--current .hstepper__num { background: var(--brand-500); color: #ffffff; }
 .hstepper__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 639px) { .hstepper__item:not(.hstepper__item--current) .hstepper__label { display: none; } }
+@media (max-width: 639px) {
+  .hstepper { gap: 6px; }
+  .hstepper__item { gap: 6px; font-size: var(--text-xs); }
+  .hstepper__num { width: 24px; height: 24px; }
+}
 
 /* ---------- Timeline d'historique ---------- */
 .timeline { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--s-4); }
@@ -1097,3 +1101,20 @@ a.kpi:not([href]) { cursor: default; }
 .role-matrix__cell { text-align: center; }
 .role-matrix__yes { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--success-50); color: var(--success-700); }
 .role-matrix__no { color: var(--line-300); font-weight: 700; }
+
+/* ---------- Mobile : équivalents des éléments réservés au desktop ---------- */
+.mobile-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: calc(-1 * var(--s-2)) 0 var(--s-1); color: var(--ink-500); font-size: var(--text-sm); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-back:hover { color: var(--ink-900); text-decoration: none; }
+.editor-toc__summary { display: flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0 var(--s-4); font-weight: 700; cursor: pointer; list-style: none; }
+.editor-toc__summary::-webkit-details-marker { display: none; }
+.editor-toc__summary .icon:last-child { margin-left: auto; transition: transform var(--duration) var(--ease); }
+.editor-toc[open] .editor-toc__summary .icon:last-child { transform: rotate(180deg); }
+.editor-toc__links { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--s-2) var(--s-3); }
+/* Éditeur sur téléphone : titre sur toute la largeur, état d'enregistrement et bouton en dessous. */
+@media (max-width: 639px) {
+  .editor-bar { flex-wrap: wrap; row-gap: 4px; }
+  .editor-bar__title { flex: 1 1 calc(100% - 60px); }
+  .editor-bar .save-state { flex: 1; margin-left: 56px; }
+  .toolbar { top: 116px; }
+  .editor-section { scroll-margin-top: 220px; }
+}

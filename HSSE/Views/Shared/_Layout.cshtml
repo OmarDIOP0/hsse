@@ -1,5 +1,7 @@
 @{
     var themePref = User.Get(AppClaims.Theme);
+    var parent = ViewData["Parent"] as string;
+    var parentUrl = ViewData["ParentUrl"] as string;
 }
 <!DOCTYPE html>
 <html lang="fr" data-theme="light" data-theme-pref="@themePref" data-sprite="@Url.Content("~/icons/sprite.svg")">
@@ -14,6 +16,11 @@
         <div class="app-main">
             <partial name="_Topbar" />
             <main id="main" class="page" tabindex="-1">
+                @if (!string.IsNullOrEmpty(parent) && parentUrl is not null)
+                {
+                    @* Mobile : remplace le fil d'Ariane de l'en-tête desktop. *@
+                    <a class="mobile-back mobile-only" href="@parentUrl"><icon name="chevron-left" size="sm" /> @parent</a>
+                }
                 @RenderBody()
             </main>
         </div>

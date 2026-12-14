@@ -53,4 +53,5 @@
 }
 @media (max-width: 1023px) { .desktop-only { display: none !important; } }
 @media (min-width: 1024px) { .mobile-only { display: none !important; } }
+@media (max-width: 380px) { .hide-xs { display: none !important; } }
 .divider { height: 1px; background: var(--line-100); border: 0; }
