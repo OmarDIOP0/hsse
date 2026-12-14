@@ -1,10 +1,10 @@
 bin/
 obj/
 .vs/
-# *.user
+*.user
 node_modules/
-# *.db
-# *.db-shm
-# *.db-wal
-# appsettings.*.local.json
-# appsettings.Server.json
+*.db
+*.db-shm
+*.db-wal
+appsettings.*.local.json
+appsettings.Server.json
