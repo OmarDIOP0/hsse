@@ -24,7 +24,7 @@ img, svg, video, canvas { display: block; max-width: 100%; }
 input, button, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 a { color: var(--brand-text); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 p, li { text-wrap: pretty; }
 h1, h2, h3, h4 { line-height: 1.2; text-wrap: balance; color: var(--ink-900); }
 table { border-collapse: collapse; width: 100%; }
@@ -100,3 +100,17 @@ legend { padding: 0; }
 
 /* Barres de défilement discrètes */
 * { scrollbar-width: thin; scrollbar-color: var(--line-300) transparent; }
+
+/* Repère de la barre latérale : il glisse vers la nouvelle page et s'étire en chemin, comme
+   dans les Paramètres de Windows 11. Le reste de la page fait un simple fondu. */
+::view-transition-group(nav-marker) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(.1, .9, .2, 1);
+}
+::view-transition-old(nav-marker) { animation: none; opacity: 0; }
+::view-transition-new(nav-marker) { animation: nav-marker-stretch 380ms cubic-bezier(.1, .9, .2, 1); }
+@keyframes nav-marker-stretch {
+  0% { transform: scaleY(1); }
+  35% { transform: scaleY(2.2); }
+  100% { transform: scaleY(1); }
+}

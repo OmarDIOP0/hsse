@@ -79,7 +79,9 @@
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-12: 48px; --s-16: 64px;
 
   /* Mouvement */
-  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --duration-press: 140ms;
   --duration: 200ms;
 
   /* Mise en page */
@@ -99,16 +101,17 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-1: #0f0d14;
-  --surface-0: #1c1825;
-  --surface-2: #26212f;
-  --surface-3: #312b3c;
-  --surface-glass: #1c1825;
-  --surface-dark: #26212f;
+  /* Fond ardoise bleutée façon Paramètres de Windows 11 : les cartes se lisent par un pas de clarté, sans bordure forte */
+  --surface-1: #1c202b;
+  --surface-0: #262b37;
+  --surface-2: #2e3340;
+  --surface-3: #373c4a;
+  --surface-glass: #262b37;
+  --surface-dark: #2e3340;
   --ink-900: #ffffff;
   --ink-800: #ececff;
-  --ink-500: #a7a7b3;
-  --ink-400: #7d7d89;
+  --ink-500: #a9aebb;
+  --ink-400: #7f8594;
   --line-100: #ffffff0d;
   --line-200: #ffffff14;
   --line-300: #ffffff1f;

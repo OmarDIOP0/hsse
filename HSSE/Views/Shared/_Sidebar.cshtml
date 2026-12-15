@@ -26,8 +26,14 @@
                 <span class="sidebar__heading" id="@headingId">@group.Name</span>
                 @foreach (var item in group.Items)
                 {
+                    var isActive = NavigationService.IsActive(item, ViewContext.RouteData.Values);
                     <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
-                       aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
+                       aria-current="@(isActive ? "page" : null)">
+                        @if (isActive)
+                        {
+                            @* Repère de sélection : il glisse d'une page à l'autre grâce aux transitions de vue *@
+                            <span class="nav-link__marker" aria-hidden="true"></span>
+                        }
                         <icon name="@item.Icon" />
                         <span>@item.Label</span>
                         @if (item.Key == "to-sign" && toSign > 0)

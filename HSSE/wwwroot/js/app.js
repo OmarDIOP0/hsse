@@ -86,7 +86,32 @@
     }
 
     region.appendChild(toast);
-    if (!options.persistent) setTimeout(dismiss, options.duration || 5000);
+    if (!options.persistent) {
+      // Le délai se met en pause sous le pointeur et quand l'onglet est caché : un message n'expire pas sans avoir été vu.
+      let remaining = options.duration || 5000;
+      let timer = 0;
+      let startedAt = 0;
+      const start = () => {
+        if (document.hidden || timer) return;
+        startedAt = Date.now();
+        timer = setTimeout(close, remaining);
+      };
+      const pause = () => {
+        if (!timer) return;
+        clearTimeout(timer);
+        timer = 0;
+        remaining -= Date.now() - startedAt;
+      };
+      const onVisibility = () => (document.hidden ? pause() : start());
+      function close() {
+        document.removeEventListener("visibilitychange", onVisibility);
+        dismiss();
+      }
+      toast.addEventListener("pointerenter", pause);
+      toast.addEventListener("pointerleave", start);
+      document.addEventListener("visibilitychange", onVisibility);
+      start();
+    }
     return { dismiss };
   };
 
@@ -131,26 +156,33 @@
   });
 
   // Bottom sheet : glisser la poignée vers le bas pour fermer.
+  // Un geste rapide suffit (vitesse), pas besoin de tirer loin ; vers le haut, la feuille résiste au lieu de bloquer net.
   document.addEventListener("pointerdown", (event) => {
     const handle = event.target.closest(".sheet__handle");
-    if (!handle) return;
+    if (!handle || handle.dataset.dragging) return; // un deuxième doigt ne reprend pas le geste
     const panel = handle.closest(".sheet__panel");
     const dialog = handle.closest("dialog");
     const startY = event.clientY;
+    const startTime = performance.now();
     let delta = 0;
+    handle.dataset.dragging = "1";
     handle.setPointerCapture(event.pointerId);
     panel.style.transition = "none";
 
     const move = (e) => {
-      delta = Math.max(0, e.clientY - startY);
+      if (e.pointerId !== event.pointerId) return;
+      const raw = e.clientY - startY;
+      delta = raw >= 0 ? raw : -Math.sqrt(-raw) * 2;
       panel.style.transform = `translateY(${delta}px)`;
     };
     const end = () => {
       handle.removeEventListener("pointermove", move);
+      delete handle.dataset.dragging;
       panel.style.transition = "";
-      if (delta > Math.min(140, panel.offsetHeight * 0.3)) {
+      const velocity = Math.max(0, delta) / Math.max(1, performance.now() - startTime);
+      if (delta > Math.min(140, panel.offsetHeight * 0.3) || (delta > 8 && velocity > 0.11)) {
         panel.style.transform = "translateY(100%)";
-        setTimeout(() => { dialog.close(); panel.style.transform = ""; }, 180);
+        setTimeout(() => { dialog.close(); panel.style.transform = ""; }, 240);
       } else {
         panel.style.transform = "";
       }
