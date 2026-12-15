@@ -59,7 +59,7 @@ public sealed class DocumentsController(
         var result = await documents.AddCommentAsync(id, body, sectionKey, ct);
         if (result.Forbidden) return Forbid();
         if (!result.Ok) TempData["ToastError"] = result.Error;
-        else TempData["Toast"] = "Commentaire publié.";
+        else TempData["Toast"] = "Commentaire publié";
         return RedirectToAction(nameof(Show), new { id, onglet = "commentaires" });
     }
 
@@ -149,7 +149,7 @@ public sealed class DocumentsController(
             if (result.Forbidden) return Forbid();
             if (result.Ok)
             {
-                TempData["Toast"] = "Propriétés enregistrées.";
+                TempData["Toast"] = "Propriétés enregistrées";
                 return RedirectToAction(nameof(Show), new { id });
             }
             ModelState.AddModelError(string.Empty, result.Error!);
@@ -205,7 +205,7 @@ public sealed class DocumentsController(
         var result = await workflow.SubmitAsync(id, ct);
         if (result.Ok)
         {
-            TempData["Toast"] = "Document soumis pour validation.";
+            TempData["Toast"] = "Document soumis pour validation";
             return RedirectToAction(nameof(Show), new { id, onglet = "workflow" });
         }
         TempData["ToastError"] = result.Error;
@@ -331,7 +331,7 @@ public sealed class DocumentsController(
             TempData["ToastError"] = result.Error;
             return RedirectToAction(nameof(Show), new { id });
         }
-        TempData["Toast"] = $"Révision v{result.Value!.Number} ouverte : la version en vigueur reste applicable jusqu'à la publication.";
+        TempData["Toast"] = $"Révision v{result.Value!.Number} ouverte : la version en vigueur reste applicable jusqu'à la publication";
         return RedirectToAction(nameof(Edit), new { id });
     }
 
@@ -353,7 +353,7 @@ public sealed class DocumentsController(
     {
         var result = await workflow.ArchiveAsync(id, ct);
         if (result.Forbidden) return Forbid();
-        if (result.Ok) TempData["Toast"] = "Document archivé.";
+        if (result.Ok) TempData["Toast"] = "Document archivé";
         else TempData["ToastError"] = result.Error;
         return RedirectToAction(nameof(Show), new { id });
     }

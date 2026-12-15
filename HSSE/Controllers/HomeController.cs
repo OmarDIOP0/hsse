@@ -19,15 +19,13 @@ public sealed class HomeController(AppDbContext db, CurrentUser user, DocumentAc
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var now = DateTime.UtcNow;
-        var dakar = DakarTime.Now;
         var department = User.Get(AppClaims.Department);
+        var today = DakarTime.Now.ToString("dddd d MMMM", DakarTime.French);
 
         return View(new HomeViewModel
         {
-            Greeting = dakar.Hour is >= 5 and < 18 ? "Bonjour" : "Bonsoir",
-            FirstName = User.Get(AppClaims.FirstName),
             Subtitle = string.IsNullOrEmpty(department) ? "Terminal à conteneurs" : $"Terminal à conteneurs · {department}",
-            TodayLabel = dakar.ToString("dddd d MMMM", DakarTime.French),
+            TodayLabel = string.Concat(today[..1].ToUpper(DakarTime.French), today[1..]),
             Folders = await FoldersAsync(ct),
             ToSign = await ToSignAsync(ct),
             Tasks = await TasksAsync(now, ct),
@@ -66,7 +64,7 @@ public sealed class HomeController(AppDbContext db, CurrentUser user, DocumentAc
             .Where(s => s.UserId == user.Id && s.Status == SignatureStatus.Pending && s.Campaign!.Status == CampaignStatus.Active
                         && s.Campaign.Document!.Status != DocumentStatus.Archived)
             .OrderBy(s => s.Campaign!.DueAt)
-            .Select(s => new ToSignCard(s.Campaign!.DocumentId, s.Campaign.Document!.Title, s.Campaign.Document.DocumentType!.Code,
+            .Select(s => new ToSignCard(s.Campaign!.DocumentId, s.Campaign.Document!.Title, s.Campaign.Document.Code,
                 s.Campaign.Version!.Number, s.Campaign.Document.Department!.Name, s.Campaign.DueAt,
                 s.Campaign.Signatures.Count(x => x.Status == SignatureStatus.Signed), s.Campaign.Signatures.Count))
             .Take(12)

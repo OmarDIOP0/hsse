@@ -28,10 +28,22 @@ public sealed record NavItem(
     string? Policy = null,
     string? BottomNavLabel = null,
     string Keywords = "",
-    string? RouteArea = null)
+    string? RouteArea = null,
+    string Group = NavGroups.Work)
 {
     /// <summary>Valeurs de route du lien (la zone est toujours explicite pour ne pas hériter de celle de la page).</summary>
     public object RouteValues => new { area = RouteArea ?? string.Empty };
+}
+
+/// <summary>Groupes de la barre latérale, dans leur ordre d'affichage.</summary>
+public static class NavGroups
+{
+    public const string Work = "Mon travail";
+    public const string Library = "Bibliothèque";
+    public const string Steering = "Suivi";
+    public const string Admin = "Administration";
+
+    public static readonly IReadOnlyList<string> Order = [Work, Library, Steering, Admin];
 }
 
 public static class NavigationCatalog
@@ -41,23 +53,23 @@ public static class NavigationCatalog
         new("home", "Accueil", "house", "Home", "Index", BottomNavLabel: "Accueil",
             Keywords: "tableau de bord bonjour tâches"),
         new("documents", "Documents", "files", "Documents", "Index", BottomNavLabel: "Documents",
-            Keywords: "bibliothèque procédures instructions recherche"),
+            Keywords: "bibliothèque procédures instructions recherche", Group: NavGroups.Library),
         new("to-sign", "À signer", "signature", "Reading", "Index", BottomNavLabel: "À signer",
             Keywords: "lecture signature lire signer échéance"),
         new("evidences", "Évidences", "camera", "Evidences", "Index",
-            Keywords: "photos terrain preuves rapports comptes-rendus géolocalisation"),
+            Keywords: "photos terrain preuves rapports comptes-rendus géolocalisation", Group: NavGroups.Library),
         new("steering", "Pilotage", "chart-column", "Steering", "Index", Policy: Policies.Steering,
-            Keywords: "tableau de bord indicateurs kpi retards taux"),
+            Keywords: "tableau de bord indicateurs kpi retards taux", Group: NavGroups.Steering),
         new("reports", "Rapports", "file-down", "Reports", "Index", Policy: Policies.Steering,
-            Keywords: "exports pdf excel registre liste maîtresse"),
+            Keywords: "exports pdf excel registre liste maîtresse", Group: NavGroups.Steering),
         new("audit", "Journal d'audit", "scroll-text", "Audit", "Index", Policy: Policies.Audit,
-            Keywords: "traçabilité historique actions connexions"),
+            Keywords: "traçabilité historique actions connexions", Group: NavGroups.Admin),
         new("admin", "Administration", "user-round-cog", "Administration", "Index", Policy: Policies.AdminArea,
-            Keywords: "utilisateurs rôles droits comptes matrice gestion", RouteArea: "Admin"),
+            Keywords: "utilisateurs rôles droits comptes matrice gestion", RouteArea: "Admin", Group: NavGroups.Admin),
         new("notifications", "Notifications", "bell", "Notifications", "Index",
             Keywords: "alertes rappels cloche messages"),
         new("design-system", "Design system", "layers", "DesignSystem", "Index", Policy: Policies.DesignSystem,
-            Keywords: "composants boutons couleurs"),
+            Keywords: "composants boutons couleurs", Group: NavGroups.Admin),
         new("profile", "Paramètres", "settings", "Profile", "Index", NavArea.Footer, BottomNavLabel: "Profil",
             Keywords: "profil préférences thème sombre clair compte"),
     ];

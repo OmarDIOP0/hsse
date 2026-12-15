@@ -49,7 +49,7 @@ public sealed class ProfileController(
         user.NotifyByPush = push;
         await users.UpdateAsync(user);
         if (Request.Headers.ContainsKey("HX-Request")) return NoContent();
-        TempData["Toast"] = "Préférences enregistrées.";
+        TempData["Toast"] = "Préférences enregistrées";
         return RedirectToAction(nameof(Index));
     }
 
@@ -60,7 +60,7 @@ public sealed class ProfileController(
         CancellationToken ct)
     {
         var result = await reading.SetPinAsync(currentPassword, pin, confirmPin, ct);
-        if (result.Ok) TempData["Toast"] = "Code PIN enregistré : utilisez-le pour signer vos lectures.";
+        if (result.Ok) TempData["Toast"] = "Code PIN enregistré : utilisez-le pour signer vos lectures";
         else TempData["ToastError"] = result.Error;
         return Redirect("/profil#pin");
     }
@@ -71,7 +71,7 @@ public sealed class ProfileController(
         [FromForm] DateOnly? start, [FromForm] DateOnly? end, [FromForm] string? reason, CancellationToken ct)
     {
         var result = await delegations.CreateAsync(toUserId, stage, start, end, reason, ct);
-        if (result.Ok) TempData["Toast"] = "Délégation enregistrée : la personne est prévenue.";
+        if (result.Ok) TempData["Toast"] = "Délégation enregistrée : la personne est prévenue";
         else TempData["ToastError"] = result.Error;
         return Redirect("/profil#delegations");
     }
@@ -81,7 +81,7 @@ public sealed class ProfileController(
     public async Task<IActionResult> RevokeDelegation(int id, CancellationToken ct)
     {
         var result = await delegations.RevokeAsync(id, ct);
-        if (result.Ok) TempData["Toast"] = "Délégation terminée.";
+        if (result.Ok) TempData["Toast"] = "Délégation terminée";
         else TempData["ToastError"] = result.Error;
         return Redirect("/profil#delegations");
     }
@@ -99,7 +99,7 @@ public sealed class ProfileController(
             if (result.Succeeded)
             {
                 await signIn.RefreshSignInAsync(user);
-                TempData["Toast"] = "Mot de passe modifié.";
+                TempData["Toast"] = "Mot de passe modifié";
                 return RedirectToAction(nameof(Index));
             }
 

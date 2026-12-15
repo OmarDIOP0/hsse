@@ -67,7 +67,7 @@ public sealed class EvidencesController(EvidenceService evidence, AppDbContext d
     {
         var result = await evidence.DeleteAsync(id, ct);
         if (result.Forbidden) return Forbid();
-        if (result.Ok) TempData["Toast"] = "Évidence retirée.";
+        if (result.Ok) TempData["Toast"] = "Évidence retirée";
         else TempData["ToastError"] = result.Error;
         return Redirect("/evidences");
     }

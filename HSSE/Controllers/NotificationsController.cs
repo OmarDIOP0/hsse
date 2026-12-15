@@ -59,7 +59,7 @@ public sealed class NotificationsController(AppDbContext db, CurrentUser user) :
     {
         var count = await db.Notifications.Where(n => n.UserId == user.Id && n.ReadAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.UtcNow), ct);
-        TempData["Toast"] = count == 0 ? "Tout était déjà lu." : $"{count} notification{(count > 1 ? "s" : "")} marquée{(count > 1 ? "s" : "")} comme lue{(count > 1 ? "s" : "")}.";
+        TempData["Toast"] = count == 0 ? "Tout était déjà lu" : $"{count} notification{(count > 1 ? "s" : "")} marquée{(count > 1 ? "s" : "")} comme lue{(count > 1 ? "s" : "")}";
         return Request.Headers.ContainsKey("HX-Request") ? NoContent() : RedirectToAction(nameof(Index));
     }
 

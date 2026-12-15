@@ -29,7 +29,7 @@ public sealed class LoginViewModel
 
 public sealed record FolderCard(string Code, string Name, string Icon, string Tone, int DocumentCount, int SignatureRate);
 
-public sealed record ToSignCard(int DocumentId, string Title, string TypeCode, int VersionNumber, string Department, DateTime DueAt,
+public sealed record ToSignCard(int DocumentId, string Title, string Code, int VersionNumber, string Department, DateTime DueAt,
     int Signed, int Total)
 {
     public int Rate => Total == 0 ? 0 : (int)Math.Round(100.0 * Signed / Total);
@@ -42,8 +42,6 @@ public sealed record RecentItem(int DocumentId, string Title, string Code, strin
 
 public sealed class HomeViewModel
 {
-    public required string Greeting { get; init; }
-    public required string FirstName { get; init; }
     public required string Subtitle { get; init; }
     public required string TodayLabel { get; init; }
     public IReadOnlyList<FolderCard> Folders { get; init; } = [];

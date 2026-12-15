@@ -38,7 +38,7 @@
   function render() {
     if (!window.Chart) return;
     charts.splice(0).forEach((c) => c.destroy());
-    const colors = { main: token("--chart-1"), critical: token("--chart-critical"), grid: token("--chart-grid"), text: token("--chart-text") };
+    const colors = { main: token("--chart-1"), muted: token("--chart-muted"), critical: token("--chart-critical"), grid: token("--chart-grid"), text: token("--chart-text") };
 
     // Publications par mois : histogramme vertical, barres fines arrondies côté valeur.
     const publications = read("data-publications");
@@ -53,7 +53,7 @@
       };
       charts.push(new window.Chart(pubCanvas, {
         type: "bar",
-        data: { labels: publications.map((p) => p.label), datasets: [{ data: publications.map((p) => p.value), backgroundColor: colors.main, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "start", maxBarThickness: 28 }] },
+        data: { labels: publications.map((p) => p.label), datasets: [{ data: publications.map((p) => p.value), backgroundColor: publications.map((_, i) => (i === publications.length - 1 ? colors.main : colors.muted)), borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "start", maxBarThickness: 28 }] },
         options,
       }));
     }

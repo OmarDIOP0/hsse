@@ -79,7 +79,7 @@ public sealed class AccountController(ISignInService signIn, IWebHostEnvironment
     {
         if (User.Identity?.IsAuthenticated == true) await audit.LogAsync(HSSE.Domain.AuditActions.SignOut, "Déconnexion");
         await signIn.SignOutAsync();
-        TempData["Toast"] = "Vous êtes déconnecté.";
+        TempData["Toast"] = "Vous êtes déconnecté";
         return RedirectToAction(nameof(Login));
     }
 

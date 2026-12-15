@@ -39,7 +39,7 @@
 .text-sm { font-size: var(--text-sm); }
 .text-xs { font-size: var(--text-xs); }
 .text-lg { font-size: var(--text-lg); }
-.text-strong { font-weight: 700; }
+.text-strong { font-weight: 600; }
 .text-danger { color: var(--danger-600); }
 .text-success { color: var(--success-700); }
 .text-brand { color: var(--brand-text); }

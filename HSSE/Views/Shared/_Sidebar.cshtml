@@ -7,49 +7,57 @@
     var items = await Navigation.VisibleAsync();
     var fullName = User.Get(AppClaims.FullName);
     var role = Roles.Primary(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+    var groups = NavGroups.Order
+        .Select(g => (Name: g, Items: items.Where(i => i.Area == NavArea.Main && i.Group == g).ToList()))
+        .Where(g => g.Items.Count > 0)
+        .ToList();
+    var settings = items.FirstOrDefault(i => i.Area == NavArea.Footer);
 }
 <aside class="sidebar" aria-label="Navigation principale">
     <div class="sidebar__brand">
         <partial name="_Brand" />
     </div>
 
-    <nav class="sidebar__section" aria-label="Menu">
-        <span class="sidebar__heading eyebrow">Menu</span>
-        @foreach (var item in items.Where(i => i.Area == NavArea.Main))
+    <nav class="sidebar__nav" aria-label="Menu">
+        @foreach (var group in groups)
         {
-            <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
-               aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
-                <icon name="@item.Icon" />
-                <span>@item.Label</span>
-                @if (item.Key == "to-sign" && toSign > 0)
+            var headingId = $"nav-group-{groups.IndexOf(group)}";
+            <div class="sidebar__group" role="group" aria-labelledby="@headingId">
+                <span class="sidebar__heading" id="@headingId">@group.Name</span>
+                @foreach (var item in group.Items)
                 {
-                    <span class="nav-link__count num" aria-label="@toSign en attente">@toSign</span>
+                    <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
+                       aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
+                        <icon name="@item.Icon" />
+                        <span>@item.Label</span>
+                        @if (item.Key == "to-sign" && toSign > 0)
+                        {
+                            <span class="nav-link__count" aria-label="@toSign en attente">@toSign</span>
+                        }
+                    </a>
                 }
-            </a>
+            </div>
         }
     </nav>
 
     <div class="sidebar__footer">
-        @foreach (var item in items.Where(i => i.Area == NavArea.Footer))
+        <avatar name="@fullName" size="sm" />
+        <div class="grow">
+            <div class="user-card__name truncate">@fullName</div>
+            <div class="user-card__role truncate">@(role is null ? "Employé" : Roles.Label(role))</div>
+        </div>
+        @if (settings is not null)
         {
-            <a class="nav-link" href="@Url.Action(item.Action, item.Controller, item.RouteValues)"
-               aria-current="@(NavigationService.IsActive(item, ViewContext.RouteData.Values) ? "page" : null)">
-                <icon name="@item.Icon" />
-                <span>@item.Label</span>
+            <a class="sidebar__action" href="@Url.Action(settings.Action, settings.Controller, settings.RouteValues)"
+               aria-current="@(NavigationService.IsActive(settings, ViewContext.RouteData.Values) ? "page" : null)"
+               aria-label="@settings.Label" title="@settings.Label">
+                <icon name="@settings.Icon" />
             </a>
         }
         <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
-            <button type="submit" class="nav-link w-full">
+            <button type="submit" class="sidebar__action" aria-label="Déconnexion" title="Déconnexion">
                 <icon name="log-out" />
-                <span>Déconnexion</span>
             </button>
         </form>
-        <div class="user-card">
-            <avatar name="@fullName" />
-            <div class="grow">
-                <div class="user-card__name truncate">@fullName</div>
-                <div class="user-card__role truncate">@(role is null ? "Employé" : Roles.Label(role))</div>
-            </div>
-        </div>
     </div>
 </aside>

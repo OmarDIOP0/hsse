@@ -53,7 +53,7 @@ public sealed class UsersController(UserAdminService accounts, AppDbContext db) 
             if (result.Ok)
             {
                 TempData[PasswordKey] = result.Value.Password;
-                TempData["Toast"] = "Compte créé.";
+                TempData["Toast"] = "Compte créé";
                 return Redirect($"/admin/utilisateurs/{result.Value.Id}");
             }
             ModelState.AddModelError(string.Empty, result.Error!);
@@ -93,7 +93,7 @@ public sealed class UsersController(UserAdminService accounts, AppDbContext db) 
     public async Task<IActionResult> Unlock(string id, CancellationToken ct)
     {
         var result = await accounts.UnlockAsync(id, ct);
-        if (result.Ok) TempData["Toast"] = "Compte déverrouillé.";
+        if (result.Ok) TempData["Toast"] = "Compte déverrouillé";
         else TempData["ToastError"] = result.Error;
         return Redirect($"/admin/utilisateurs/{id}");
     }

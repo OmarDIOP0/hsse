@@ -55,7 +55,7 @@ public sealed class ReadingController(ReadingService reading, DocumentAccess acc
             TempData["ToastError"] = result.Error;
             return Redirect($"/documents/{id}/lire#signer");
         }
-        TempData["Toast"] = "Signature enregistrée. Merci !";
+        TempData["Toast"] = "Signature enregistrée";
         return Redirect($"/documents/{id}/lire");
     }
 
@@ -65,7 +65,7 @@ public sealed class ReadingController(ReadingService reading, DocumentAccess acc
     {
         var result = await reading.RemindAsync(id, access, ct);
         if (result.Forbidden) return Forbid();
-        if (result.Ok) TempData["Toast"] = $"{result.Value} personne{(result.Value > 1 ? "s" : "")} relancée{(result.Value > 1 ? "s" : "")}.";
+        if (result.Ok) TempData["Toast"] = $"{result.Value} personne{(result.Value > 1 ? "s" : "")} relancée{(result.Value > 1 ? "s" : "")}";
         else TempData["ToastError"] = result.Error;
         return Redirect($"/documents/{id}?onglet=signatures");
     }
