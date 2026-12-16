@@ -57,10 +57,8 @@
         }
         @if (f.Type == "audit")
         {
-            <label class="field__label" for="rp-du">Du</label>
-            <input class="input select--pill" type="date" id="rp-du" name="du" value="@f.Du" />
-            <label class="field__label" for="rp-au">au</label>
-            <input class="input select--pill" type="date" id="rp-au" name="au" value="@f.Au" />
+            <span class="date-field"><label class="field__label" for="rp-du">Du</label> <input class="input select--pill" type="date" id="rp-du" name="du" value="@f.Du" /></span>
+            <span class="date-field"><label class="field__label" for="rp-au">au</label> <input class="input select--pill" type="date" id="rp-au" name="au" value="@f.Au" /></span>
             <label class="visually-hidden" for="rp-action">Action</label>
             <select class="select select--pill" id="rp-action" name="action">
                 <option value="">Toutes les actions</option>

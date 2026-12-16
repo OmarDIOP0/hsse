@@ -563,3 +563,19 @@
     }));
   });
 })();
+
+// Onglets : garde l'onglet actif visible quand la bande défile (téléphone)
+(function () {
+  "use strict";
+  function reveal() {
+    document.querySelectorAll(".tabs").forEach(function (bar) {
+      var active = bar.querySelector('.tab[aria-selected="true"]');
+      if (!active) return;
+      var left = active.offsetLeft - bar.offsetLeft;
+      var target = left - (bar.clientWidth - active.offsetWidth) / 2;
+      bar.scrollLeft = Math.max(0, target);
+    });
+  }
+  document.addEventListener("DOMContentLoaded", reveal);
+  document.addEventListener("htmx:afterSettle", reveal);
+})();

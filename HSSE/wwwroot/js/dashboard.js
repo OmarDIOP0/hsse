@@ -10,6 +10,7 @@
     const el = document.getElementById(id);
     return el ? JSON.parse(el.textContent) : null;
   };
+  const fontFamily = getComputedStyle(document.body).fontFamily;
   const french = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
   function common(colors) {
@@ -29,8 +30,8 @@
         },
       },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: "Plus Jakarta Sans", size: 12 } } },
-        y: { grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, font: { family: "Plus Jakarta Sans", size: 12 } } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: fontFamily, size: 12 } } },
+        y: { grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, font: { family: fontFamily, size: 12 } } },
       },
     };
   }
@@ -65,7 +66,7 @@
       const options = common(colors);
       options.indexAxis = "y";
       options.scales.x = { min: 0, max: 100, grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, callback: (v) => `${v} %` } };
-      options.scales.y = { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: "Plus Jakarta Sans", size: 12 } } };
+      options.scales.y = { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: fontFamily, size: 12 } } };
       options.plugins.tooltip.callbacks = { label: (item) => `${french.format(item.raw)} % · ${signatures[item.dataIndex].detail}` };
       charts.push(new window.Chart(sigCanvas, {
         type: "bar",
@@ -81,7 +82,7 @@
       const options = common(colors);
       options.indexAxis = "y";
       options.scales.x = { beginAtZero: true, grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, callback: (v) => `${v} j` } };
-      options.scales.y = { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: "Plus Jakarta Sans", size: 12 } } };
+      options.scales.y = { grid: { display: false }, border: { display: false }, ticks: { color: colors.text, font: { family: fontFamily, size: 12 } } };
       options.plugins.tooltip.callbacks = {
         label: (item) => {
           const d = delays[item.dataIndex];

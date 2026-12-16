@@ -36,10 +36,8 @@
                 <option value="@d.Value" selected="@(f.Dept == d.Value)">@d.Label</option>
             }
         </select>
-        <label class="field__label" for="ev-from">Du</label>
-        <input class="input select--pill" type="date" id="ev-from" name="du" value="@f.Du" />
-        <label class="field__label" for="ev-to">au</label>
-        <input class="input select--pill" type="date" id="ev-to" name="au" value="@f.Au" />
+        <span class="date-field"><label class="field__label" for="ev-from">Du</label> <input class="input select--pill" type="date" id="ev-from" name="du" value="@f.Du" /></span>
+        <span class="date-field"><label class="field__label" for="ev-to">au</label> <input class="input select--pill" type="date" id="ev-to" name="au" value="@f.Au" /></span>
         <label class="check-pill"><input type="checkbox" name="miennes" value="true" checked="@f.Miennes" /> Mes évidences</label>
         <noscript><button type="submit" class="btn btn--secondary btn--sm">Filtrer</button></noscript>
     </div>

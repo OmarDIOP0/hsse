@@ -25,10 +25,8 @@
             <option value="">Toutes les actions</option>
             @foreach (var (code, label) in AuditLabels.All) { <option value="@code" selected="@(f.Action == code)">@label</option> }
         </select>
-        <label class="field__label" for="audit-du">Du</label>
-        <input class="input select--pill" type="date" id="audit-du" name="du" value="@f.Du" />
-        <label class="field__label" for="audit-au">au</label>
-        <input class="input select--pill" type="date" id="audit-au" name="au" value="@f.Au" />
+        <span class="date-field"><label class="field__label" for="audit-du">Du</label> <input class="input select--pill" type="date" id="audit-du" name="du" value="@f.Du" /></span>
+        <span class="date-field"><label class="field__label" for="audit-au">au</label> <input class="input select--pill" type="date" id="audit-au" name="au" value="@f.Au" /></span>
     </div>
 </form>
 
